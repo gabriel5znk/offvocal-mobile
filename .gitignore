@@ -1,0 +1,56 @@
+# Gradle & Kotlin
+.gradle/
+.kotlin/
+build/
+app/build/
+*/build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Android Studio / IntelliJ / VS Code
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+.navigation/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Local machine configuration & signing secrets
+local.properties
+*.jks
+*.keystore
+keystore.properties
+google-services.json
+.env
+.env.*
+!.env.example
+
+# Compiled Android artifacts & native outputs
+*.apk
+*.ap_
+*.aab
+*.dex
+*.class
+*.so
+
+# Local ONNX models (downloaded on demand into app filesDir)
+*.onnx
+*.ort
+*.bin
+
+# Logs, crash dumps & temporary files
+*.log
+hs_err_pid*.log
+replay_pid*.log
+tmp/
+temp/
+
+# OS metadata
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+*~

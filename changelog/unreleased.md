@@ -1,0 +1,16 @@
+# Unreleased
+- [feat] Inicializado proyecto Android Kotlin + Gradle KTS + Jetpack Compose/Material 3 con reproductor local estilo Musicolet (biblioteca, carpetas, álbumes, artistas, múltiples colas con shuffle Fisher-Yates y playlists persistentes en Room) (2026-12-27)
+- [feat] Implementado pipeline DSP semi-real en RAM (FFT radix-2/Bluestein, STFT/iSTFT continuo, resampler, fallback estéreo Mid/Side con VAD, pitch-shifter ±12 st, soft-limiter) y motor Spleeter 2-stems FP16 con ONNX Runtime, verificación SHA-256 y degradación automática por RTF (2026-12-27)
+- [chore] Agregadas pruebas unitarias JVM (ShufflePlanner y pipeline DSP) y validada compilación de debug con JDK 21 (2026-12-27)
+- [fix] Corregida autopausa inmediata al reproducir causada por solicitudes repetidas de AudioFocus en PlaybackService y protegido el ciclo de vida del decodificador y AudioTrack con fallback PCM 16-bit (2026-12-27)
+- [feat] Agregada selección de carpetas de música locales persistida en DataStore para filtrar la biblioteca en lugar de cargar todos los audios del dispositivo (2026-12-27)
+- [fix] Corregido contraste de texto e iconos en tema oscuro, márgenes edge-to-edge con barra de estado, truncamiento de etiquetas de modo y sliders en PlayerScreen (2026-12-27)
+- [fix] Corregido tensor de entrada 4D [2, 1, 512, 1024] y lectura directa de FloatBuffer en SpleeterSeparatorEngine, portado ring buffer pre-inicializado y máscara Wiener completa de offvocal, y ajustados presets RTF para lectura local adelantada (2026-12-27)
+- [feat] Reemplazada selección manual plana por selector nativo de carpetas del sistema (OpenDocumentTree) con inclusión recursiva de subcarpetas y pruebas unitarias de FolderPathMatcher (2026-12-27)
+- [perf] Eliminado lag en listas grandes aislando recomposición de playbackState (positionMs) a MiniPlayerBar/PlayerOverlay, downsampling de carátulas en Coil y diálogos contextuales elevados al nivel de pantalla (2026-12-27)
+- [feat] Agregado FastScrollbar arrastrable con burbuja de índice/letra, preservación exacta de scroll y búsqueda activa al volver de Reproduciendo ahora (con BackHandler), orden real aleatorio en Cola y pantalla QueueScreen estilo Musicolet con dropdown, estadísticas, guardado como playlist y buscador inferior (2026-12-27)
+- [feat] Refinada UI estilo Musicolet con paleta OLED oscura, barra inferior compacta con indicador superior, portada grande y controles -10s/+10s en PlayerScreen, cuadrícula de 3 columnas en Álbumes, menú de acciones por carpeta (aleatorio y reproducir, reproducir siguiente, encolar), listas inteligentes con buscador en Playlists e historial de búsqueda persistente en DataStore (2026-12-27)
+- [fix] Eliminados returns tempranos en LibraryScreen que impedían abrir los diálogos de tres puntos dentro de carpetas/álbumes/artistas y separada la duración en TrackRow para evitar truncamiento con artistas largos (2026-12-27)
+- [feat] Implementado diálogo real de Información de la canción (metadatos + códec/frecuencia/bitrate/canales vía MediaExtractor), menú de opciones y temporizador de apagado (minutos o fin de pista) en PlayerScreen, selector de ordenación de biblioteca y buscador inferior dentro de carpetas/álbumes (2026-12-27)
+- [docs] Creados README.md completo y .gitignore de Android/Gradle/ONNX listos para publicación en GitHub (2026-12-27)
+

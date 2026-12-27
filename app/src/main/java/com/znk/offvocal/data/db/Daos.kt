@@ -1,0 +1,137 @@
+package com.znk.offvocal.data.db
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.Query
+import androidx.room.Update
+import kotlinx.coroutines.flow.Flow
+
+data class QueueWithCount(
+    val id: Long,
+    val name: String,
+    val currentItemId: Long?,
+    val positionMs: Long,
+    val shuffleEnabled: Boolean,
+    val repeatMode: String,
+    val isActive: Boolean,
+    val trackCount: Int
+)
+
+data class PlaylistWithCount(
+    val id: Long,
+    val name: String,
+    val trackCount: Int
+)
+
+@Dao
+interface QueueDao {
+    @Query(
+        """
+        SELECT q.id, q.name, q.currentItemId, q.positionMs, q.shuffleEnabled, q.repeatMode, q.isActive,
+               COUNT(qi.id) AS trackCount
+        FROM queues q
+        LEFT JOIN queue_items qi ON qi.queueId = q.id
+        GROUP BY q.id
+        ORDER BY q.createdAt ASC
+        """
+    )
+    fun observeQueues(): Flow<List<QueueWithCount>>
+
+    @Query("SELECT * FROM queues ORDER BY createdAt ASC")
+    suspend fun getAllQueues(): List<QueueEntity>
+
+    @Query("SELECT * FROM queues WHERE id = :queueId LIMIT 1")
+    suspend fun getQueue(queueId: Long): QueueEntity?
+
+    @Query("SELECT * FROM queues WHERE isActive = 1 LIMIT 1")
+    suspend fun getActiveQueue(): QueueEntity?
+
+    @Insert
+    suspend fun insertQueue(queue: QueueEntity): Long
+
+    @Update
+    suspend fun updateQueue(queue: QueueEntity)
+
+    @Query("UPDATE queues SET isActive = CASE WHEN id = :queueId THEN 1 ELSE 0 END, updatedAt = :now")
+    suspend fun setActiveQueue(queueId: Long, now: Long = System.currentTimeMillis())
+
+    @Query("UPDATE queues SET name = :name, updatedAt = :now WHERE id = :queueId")
+    suspend fun renameQueue(queueId: Long, name: String, now: Long = System.currentTimeMillis())
+
+    @Query("UPDATE queues SET currentItemId = :itemId, positionMs = :positionMs, updatedAt = :now WHERE id = :queueId")
+    suspend fun updatePlaybackPosition(queueId: Long, itemId: Long?, positionMs: Long, now: Long = System.currentTimeMillis())
+
+    @Query("UPDATE queues SET shuffleEnabled = :enabled, updatedAt = :now WHERE id = :queueId")
+    suspend fun updateShuffleEnabled(queueId: Long, enabled: Boolean, now: Long = System.currentTimeMillis())
+
+    @Query("UPDATE queues SET repeatMode = :mode, updatedAt = :now WHERE id = :queueId")
+    suspend fun updateRepeatMode(queueId: Long, mode: String, now: Long = System.currentTimeMillis())
+
+    @Query("DELETE FROM queues WHERE id = :queueId")
+    suspend fun deleteQueue(queueId: Long)
+
+    @Query("SELECT * FROM queue_items WHERE queueId = :queueId ORDER BY sortOrder ASC")
+    fun observeQueueItems(queueId: Long): Flow<List<QueueItemEntity>>
+
+    @Query("SELECT * FROM queue_items WHERE queueId = :queueId ORDER BY sortOrder ASC")
+    suspend fun getQueueItems(queueId: Long): List<QueueItemEntity>
+
+    @Query("SELECT COALESCE(MAX(sortOrder), -1) FROM queue_items WHERE queueId = :queueId")
+    suspend fun getMaxSortOrder(queueId: Long): Int
+
+    @Insert
+    suspend fun insertItems(items: List<QueueItemEntity>): List<Long>
+
+    @Update
+    suspend fun updateItems(items: List<QueueItemEntity>)
+
+    @Query("DELETE FROM queue_items WHERE id = :itemId")
+    suspend fun deleteItem(itemId: Long)
+
+    @Query("DELETE FROM queue_items WHERE queueId = :queueId")
+    suspend fun clearQueueItems(queueId: Long)
+}
+
+@Dao
+interface PlaylistDao {
+    @Query(
+        """
+        SELECT p.id, p.name, COUNT(pi.id) AS trackCount
+        FROM playlists p
+        LEFT JOIN playlist_items pi ON pi.playlistId = p.id
+        GROUP BY p.id
+        ORDER BY p.name COLLATE NOCASE ASC
+        """
+    )
+    fun observePlaylists(): Flow<List<PlaylistWithCount>>
+
+    @Query("SELECT * FROM playlists WHERE id = :playlistId LIMIT 1")
+    suspend fun getPlaylist(playlistId: Long): PlaylistEntity?
+
+    @Insert
+    suspend fun insertPlaylist(playlist: PlaylistEntity): Long
+
+    @Query("UPDATE playlists SET name = :name, updatedAt = :now WHERE id = :playlistId")
+    suspend fun renamePlaylist(playlistId: Long, name: String, now: Long = System.currentTimeMillis())
+
+    @Query("DELETE FROM playlists WHERE id = :playlistId")
+    suspend fun deletePlaylist(playlistId: Long)
+
+    @Query("SELECT * FROM playlist_items WHERE playlistId = :playlistId ORDER BY sortOrder ASC")
+    fun observePlaylistItems(playlistId: Long): Flow<List<PlaylistItemEntity>>
+
+    @Query("SELECT * FROM playlist_items WHERE playlistId = :playlistId ORDER BY sortOrder ASC")
+    suspend fun getPlaylistItems(playlistId: Long): List<PlaylistItemEntity>
+
+    @Query("SELECT COALESCE(MAX(sortOrder), -1) FROM playlist_items WHERE playlistId = :playlistId")
+    suspend fun getMaxSortOrder(playlistId: Long): Int
+
+    @Insert
+    suspend fun insertItems(items: List<PlaylistItemEntity>)
+
+    @Update
+    suspend fun updateItems(items: List<PlaylistItemEntity>)
+
+    @Query("DELETE FROM playlist_items WHERE id = :itemId")
+    suspend fun deleteItem(itemId: Long)
+}

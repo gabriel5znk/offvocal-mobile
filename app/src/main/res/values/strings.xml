@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">OffVocal</string>
+    <string name="notification_channel_name">Reproducción de audio</string>
+    <string name="notification_channel_desc">Controles del reproductor local y separación vocal</string>
+</resources>
