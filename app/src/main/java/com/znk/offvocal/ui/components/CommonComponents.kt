@@ -53,11 +53,14 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.znk.offvocal.R
 import com.znk.offvocal.data.library.FolderPathMatcher
 import com.znk.offvocal.domain.model.PlaybackState
 import com.znk.offvocal.domain.model.Track
@@ -171,7 +174,7 @@ fun TrackRow(
             IconButton(onClick = onMoreClick) {
                 Icon(
                     imageVector = Icons.Rounded.MoreVert,
-                    contentDescription = "Opciones de pista",
+                    contentDescription = stringResource(R.string.action_track_options),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -359,14 +362,14 @@ fun MiniPlayerBar(
                 IconButton(onClick = onTogglePlayPause) {
                     Icon(
                         imageVector = if (playbackState.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        contentDescription = if (playbackState.isPlaying) "Pausar" else "Reproducir",
+                        contentDescription = stringResource(if (playbackState.isPlaying) R.string.action_pause else R.string.action_play),
                         tint = MaterialTheme.colorScheme.onSurface
                     )
                 }
                 IconButton(onClick = onSkipNext) {
                     Icon(
                         imageVector = Icons.Rounded.SkipNext,
-                        contentDescription = "Siguiente",
+                        contentDescription = stringResource(R.string.action_next),
                         tint = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -406,7 +409,7 @@ fun TextInputDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancelar") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         }
     )
 }
@@ -458,7 +461,7 @@ fun SimpleChoiceDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Cerrar") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) }
         }
     )
 }
@@ -474,17 +477,17 @@ fun FolderSelectorDialog(
     val sortedRoots = remember(selectedPaths) { selectedPaths.sorted() }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Carpetas de música") },
+        title = { Text(stringResource(R.string.folders_dialog_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Cada carpeta seleccionada incluye automáticamente todas sus subcarpetas con audio.",
+                    text = stringResource(R.string.folders_dialog_desc),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 if (sortedRoots.isEmpty()) {
                     Text(
-                        text = "No hay carpetas seleccionadas todavía.",
+                        text = stringResource(R.string.folders_dialog_empty),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -495,6 +498,7 @@ fun FolderSelectorDialog(
                                 FolderPathMatcher.isInsideAnyRoot(it.folderPath, setOf(rootPath))
                             }
                             val displayName = rootPath.substringAfterLast('/').ifBlank { rootPath }
+                            val countLabel = pluralStringResource(R.plurals.song_count, count, count)
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -503,7 +507,7 @@ fun FolderSelectorDialog(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "$displayName ($count canciones)",
+                                        text = stringResource(R.string.folders_dialog_item, displayName, countLabel),
                                         style = MaterialTheme.typography.bodyLarge,
                                         color = MaterialTheme.colorScheme.onSurface,
                                         maxLines = 1,
@@ -518,7 +522,7 @@ fun FolderSelectorDialog(
                                     )
                                 }
                                 TextButton(onClick = { onRemoveFolder(rootPath) }) {
-                                    Text("Quitar")
+                                    Text(stringResource(R.string.action_remove))
                                 }
                             }
                         }
@@ -528,11 +532,11 @@ fun FolderSelectorDialog(
         },
         confirmButton = {
             TextButton(onClick = onPickSystemFolder) {
-                Text("Elegir carpeta...")
+                Text(stringResource(R.string.folders_dialog_pick))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cerrar") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) }
         }
     )
 }
@@ -554,37 +558,41 @@ fun TrackInfoDialog(
         "%.2f MB".format(track.sizeBytes / (1024.0 * 1024.0))
     } else null
 
+    val monoLabel = stringResource(R.string.track_info_mono)
+    val stereoLabel = stringResource(R.string.track_info_stereo)
+    val readingLabel = stringResource(R.string.track_info_reading)
+
     val audioFormatText = audioInfo?.let { info ->
         buildString {
             append(info.codecLabel)
             if (info.sampleRateHz > 0) append(" · ${info.sampleRateHz / 1000.0} kHz")
             if (info.bitrateKbps != null && info.bitrateKbps > 0) append(" · ${info.bitrateKbps} kbps")
-            if (info.channels > 0) append(if (info.channels == 1) " · Mono" else " · Estéreo")
+            if (info.channels > 0) append(if (info.channels == 1) " · $monoLabel" else " · $stereoLabel")
         }
-    } ?: "Leyendo metadatos..."
+    } ?: readingLabel
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = "Información de la canción",
+                text = stringResource(R.string.track_info_title),
                 style = MaterialTheme.typography.titleLarge
             )
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                InfoLine("Título", track.title)
-                InfoLine("Artista", track.artist)
-                InfoLine("Álbum", track.album)
-                InfoLine("Duración", formatDuration(track.durationMs))
-                InfoLine("Audio", audioFormatText)
-                if (sizeMb != null) InfoLine("Tamaño", sizeMb)
-                InfoLine("Carpeta", track.folderPath)
-                if (!engineSummary.isNullOrBlank()) InfoLine("Motor", engineSummary)
+                InfoLine(stringResource(R.string.track_info_label_title), track.title)
+                InfoLine(stringResource(R.string.track_info_label_artist), track.artist)
+                InfoLine(stringResource(R.string.track_info_label_album), track.album)
+                InfoLine(stringResource(R.string.track_info_label_duration), formatDuration(track.durationMs))
+                InfoLine(stringResource(R.string.track_info_label_audio), audioFormatText)
+                if (sizeMb != null) InfoLine(stringResource(R.string.track_info_label_size), sizeMb)
+                InfoLine(stringResource(R.string.track_info_label_folder), track.folderPath)
+                if (!engineSummary.isNullOrBlank()) InfoLine(stringResource(R.string.track_info_label_engine), engineSummary)
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Cerrar") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) }
         }
     )
 }

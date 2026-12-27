@@ -2,6 +2,7 @@ package com.znk.offvocal.audio.pipeline
 
 import android.content.Context
 import android.util.Log
+import com.znk.offvocal.R
 import com.znk.offvocal.audio.ai.SpleeterSeparatorEngine
 import com.znk.offvocal.audio.decode.PcmDecoder
 import com.znk.offvocal.audio.dsp.StereoFallbackSeparator
@@ -12,13 +13,16 @@ import com.znk.offvocal.data.models.ModelCatalog
 import com.znk.offvocal.data.models.ModelManager
 import com.znk.offvocal.domain.model.AudioEngineBackend
 import com.znk.offvocal.domain.model.EngineDiagnostics
+import com.znk.offvocal.domain.model.FallbackReason
 import com.znk.offvocal.domain.model.KaraokePreferences
 import com.znk.offvocal.domain.model.LatencyPreset
 import com.znk.offvocal.domain.model.PlaybackState
 import com.znk.offvocal.domain.model.RepeatMode
 import com.znk.offvocal.domain.model.SeparationMode
+import com.znk.offvocal.domain.model.SleepTimerState
 import com.znk.offvocal.domain.model.Track
 import com.znk.offvocal.domain.queue.QueueManager
+import com.znk.offvocal.i18n.LocaleHelper
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -53,7 +57,7 @@ class PlaybackController(
 
     private var spleeterEngine: SpleeterSeparatorEngine? = null
     private var spleeterLoadAttempted = false
-    private var spleeterFallbackReason: String? = null
+    private var spleeterFallbackReason: FallbackReason? = null
 
     private var playbackJob: Job? = null
     private var producerJob: Job? = null
@@ -233,11 +237,11 @@ class PlaybackController(
                 val remMs = endMs - System.currentTimeMillis()
                 if (remMs <= 0L) {
                     pause()
-                    _state.update { it.copy(sleepTimerLabel = null) }
+                    _state.update { it.copy(sleepTimer = SleepTimerState.Off) }
                     break
                 }
                 val remMin = ((remMs + 59_999L) / 60_000L).toInt()
-                _state.update { it.copy(sleepTimerLabel = "${remMin} min") }
+                _state.update { it.copy(sleepTimer = SleepTimerState.RemainingMinutes(remMin)) }
                 delay(15_000L)
             }
         }
@@ -246,14 +250,14 @@ class PlaybackController(
     fun setSleepAtEndOfTrack() {
         cancelSleepTimer()
         stopAfterCurrentTrack = true
-        _state.update { it.copy(sleepTimerLabel = "Fin de pista") }
+        _state.update { it.copy(sleepTimer = SleepTimerState.EndOfTrack) }
     }
 
     fun cancelSleepTimer() {
         sleepTimerJob?.cancel()
         sleepTimerJob = null
         stopAfterCurrentTrack = false
-        _state.update { it.copy(sleepTimerLabel = null) }
+        _state.update { it.copy(sleepTimer = SleepTimerState.Off) }
     }
 
     fun release() {
@@ -289,7 +293,7 @@ class PlaybackController(
         spleeterEngine?.let { return it }
         if (spleeterLoadAttempted) return null
         if (!modelManager.areModelsReady()) {
-            spleeterFallbackReason = "Modelo no descargado"
+            spleeterFallbackReason = FallbackReason.ModelNotDownloaded
             return null
         }
         spleeterLoadAttempted = true
@@ -316,7 +320,7 @@ class PlaybackController(
                 if (bestRtf <= 0.95f) {
                     chosen = maxCandidate
                 } else {
-                    spleeterFallbackReason = "CPU insuficiente (1 inferencia: ${"%.2f".format(singleInfSec)}s, RTF ${"%.2f".format(bestRtf)})"
+                    spleeterFallbackReason = FallbackReason.InsufficientCpuWarmup(singleInfSec, bestRtf)
                     engine.close()
                     return null
                 }
@@ -327,14 +331,14 @@ class PlaybackController(
             engine
         } catch (e: Exception) {
             Log.e(TAG, "Error loading Spleeter ONNX", e)
-            spleeterFallbackReason = e.message ?: "Error al inicializar ONNX"
+            spleeterFallbackReason = FallbackReason.OnnxInitError(e.message)
             null
         }
     }
 
     private fun startPlaybackLoops(track: Track, startMs: Long, token: Long) {
         producerJob = scope.launch(Dispatchers.IO) {
-            val dec = PcmDecoder(context)
+            val dec = PcmDecoder(LocaleHelper.applyLanguage(context, currentPrefs.language))
             var resampler: StreamingStereoResampler? = null
             var lastDiagUpdateMs = 0L
             try {
@@ -491,11 +495,13 @@ class PlaybackController(
                 Log.e(TAG, "Error decoding track: ${track.uri}", e)
                 if (sessionToken == token) {
                     isPaused = true
+                    val localizedContext = LocaleHelper.applyLanguage(context, currentPrefs.language)
+                    val detail = e.message ?: localizedContext.getString(R.string.error_unsupported_format)
                     _state.update {
                         it.copy(
                             isPlaying = false,
                             isBuffering = false,
-                            errorMessage = "No se pudo reproducir el archivo: ${e.message ?: "formato no soportado"}"
+                            errorMessage = localizedContext.getString(R.string.error_playback_failed, detail)
                         )
                     }
                 }
@@ -550,7 +556,7 @@ class PlaybackController(
                     if (producerEof) {
                         if (stopAfterCurrentTrack) {
                             stopAfterCurrentTrack = false
-                            _state.update { it.copy(sleepTimerLabel = null) }
+                            _state.update { it.copy(sleepTimer = SleepTimerState.Off) }
                             pause()
                         } else {
                             skipNext(ignoreRepeatOne = false)
@@ -638,7 +644,7 @@ class PlaybackController(
         if (idx in 0 until order.lastIndex) {
             activePreset = order[idx + 1]
         } else {
-            spleeterFallbackReason = "CPU insuficiente (RTF ${"%.2f".format(rtf)})"
+            spleeterFallbackReason = FallbackReason.InsufficientCpuRuntime(rtf)
             spleeterEngine?.close()
             spleeterEngine = null
         }

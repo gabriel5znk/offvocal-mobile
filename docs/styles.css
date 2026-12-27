@@ -75,17 +75,25 @@ code {
   top: 16px;
 }
 
-/* Header: minimal centered outlined pills */
+/* Header: minimal outlined pills + language switch */
 .site-header {
   width: 100%;
   padding: 28px var(--pad-edge) 16px;
   background-color: var(--obsidian);
 }
 
+.header-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
 .pill-nav {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 12px;
 }
 
@@ -104,16 +112,60 @@ code {
   transition: background-color 140ms ease, color 140ms ease;
 }
 
-.nav-pill:hover,
+.nav-pill:hover {
+  background-color: var(--bone-white);
+  color: var(--obsidian);
+}
+
 .nav-pill:focus-visible {
   background-color: var(--bone-white);
   color: var(--obsidian);
-  outline: none;
+  outline: 2px solid var(--bone-white);
+  outline-offset: 3px;
 }
 
 .nav-pill--active {
   background-color: var(--bone-white);
   color: var(--obsidian);
+}
+
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--bone-white);
+  padding: 2px;
+  gap: 2px;
+}
+
+.lang-btn {
+  appearance: none;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background-color: transparent;
+  color: var(--bone-white);
+  font-family: var(--font-ui);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.2;
+  min-block-size: 36px;
+  padding: 6px 16px;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.lang-btn:hover {
+  background-color: rgba(255, 255, 255, 0.16);
+}
+
+.lang-btn[aria-pressed="true"] {
+  background-color: var(--bone-white);
+  color: var(--obsidian);
+}
+
+.lang-btn:focus-visible {
+  outline: 2px solid var(--bone-white);
+  outline-offset: 3px;
 }
 
 /* Editorial caption (Trajan-style small caps) */
@@ -197,12 +249,18 @@ code {
   color: var(--obsidian);
 }
 
-.action-pill:hover,
+.action-pill:hover {
+  background-color: var(--alarm-red);
+  border-color: var(--alarm-red);
+  color: var(--obsidian);
+}
+
 .action-pill:focus-visible {
   background-color: var(--alarm-red);
   border-color: var(--alarm-red);
   color: var(--obsidian);
-  outline: none;
+  outline: 2px solid var(--bone-white);
+  outline-offset: 3px;
 }
 
 /* Full-bleed Alarm Red Detonation Blocks */
@@ -409,6 +467,14 @@ code {
 
   .feature-index {
     padding-top: 0;
+  }
+
+  .header-bar {
+    justify-content: center;
+  }
+
+  .pill-nav {
+    justify-content: center;
   }
 
   .nav-pill,

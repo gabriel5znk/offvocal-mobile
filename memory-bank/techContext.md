@@ -5,6 +5,8 @@
 - **Java:** Usar `JAVA_HOME=/opt/jdk-21.0.7+6` para Gradle (el OpenJDK `17.0.21.1` de Debian sufrió un `SIGSEGV` nativo en `LinkResolver::runtime_resolve_virtual_method` al ejecutar el daemon).
 - **Android SDK:** `/home/zinko/Android/Sdk` (`platforms/android-34`, `platforms/android-35`, `build-tools/34.0.0`, `35.0.0`, `35.0.1`).
 - **Directorio del proyecto:** `/home/zinko/publico/offvocal-mobile`
+- **Repositorio GitHub:** `https://github.com/gabriel5znk/offvocal-mobile` (SSH: `git@github.com:gabriel5znk/offvocal-mobile.git`, tag actual: `v0.1.0`)
+- **GitHub Pages:** `https://gabriel5znk.github.io/offvocal-mobile/` (desplegado por `.github/workflows/pages.yml`)
 
 ## Stack y dependencias planificadas
 - **Lenguaje:** Kotlin (JDK 17 target)

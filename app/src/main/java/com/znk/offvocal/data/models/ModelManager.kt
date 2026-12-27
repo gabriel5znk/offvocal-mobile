@@ -1,7 +1,10 @@
 package com.znk.offvocal.data.models
 
 import android.content.Context
+import com.znk.offvocal.R
+import com.znk.offvocal.domain.model.AppLanguage
 import com.znk.offvocal.domain.model.ModelStatus
+import com.znk.offvocal.i18n.LocaleHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -43,18 +46,21 @@ class ModelManager(private val context: Context) {
         _status.value = evaluateCurrentStatus()
     }
 
-    suspend fun downloadRequiredModels() = withContext(Dispatchers.IO) {
+    suspend fun downloadRequiredModels(language: AppLanguage = AppLanguage.SYSTEM) = withContext(Dispatchers.IO) {
+        val localizedContext = LocaleHelper.applyLanguage(context, language)
         try {
             for (spec in ModelCatalog.REQUIRED_FILES) {
                 val target = getFile(spec)
                 if (target.exists() && target.length() >= spec.minExpectedBytes) {
                     continue
                 }
-                downloadAndVerify(spec, target)
+                downloadAndVerify(spec, target, localizedContext)
             }
             _status.value = ModelStatus.Ready(totalInstalledBytes())
         } catch (e: Exception) {
-            _status.value = ModelStatus.Error(e.message ?: "Error al descargar el modelo")
+            _status.value = ModelStatus.Error(
+                e.message ?: localizedContext.getString(R.string.model_error_generic)
+            )
         }
     }
 
@@ -66,13 +72,13 @@ class ModelManager(private val context: Context) {
         _status.value = ModelStatus.NotDownloaded
     }
 
-    private fun downloadAndVerify(spec: ModelFileSpec, target: File) {
+    private fun downloadAndVerify(spec: ModelFileSpec, target: File, localizedContext: Context) {
         val url = URL(spec.url)
         require(url.protocol.equals("https", ignoreCase = true)) {
-            "Solo se permiten descargas HTTPS"
+            localizedContext.getString(R.string.model_error_https_only)
         }
         require(url.host.lowercase() in ModelCatalog.ALLOWED_HOSTS) {
-            "Host no permitido: ${url.host}"
+            localizedContext.getString(R.string.model_error_host_blocked, url.host)
         }
 
         val tmpFile = File(modelsDir, "${spec.fileName}.tmp")
@@ -88,7 +94,9 @@ class ModelManager(private val context: Context) {
             connection.connect()
             val code = connection.responseCode
             if (code !in 200..299) {
-                throw IllegalStateException("HTTP $code al descargar ${spec.fileName}")
+                throw IllegalStateException(
+                    localizedContext.getString(R.string.model_error_http, code, spec.fileName)
+                )
             }
 
             val totalBytes = connection.contentLengthLong.takeIf { it > 0 } ?: spec.minExpectedBytes
@@ -109,13 +117,17 @@ class ModelManager(private val context: Context) {
             }
 
             if (tmpFile.length() < spec.minExpectedBytes) {
-                throw IllegalStateException("Archivo incompleto: ${spec.fileName}")
+                throw IllegalStateException(
+                    localizedContext.getString(R.string.model_error_incomplete, spec.fileName)
+                )
             }
 
             _status.value = ModelStatus.Verifying(spec.fileName)
             val actualHash = sha256Hex(tmpFile)
             if (!actualHash.equals(spec.expectedSha256, ignoreCase = true)) {
-                throw IllegalStateException("Verificación SHA-256 fallida para ${spec.fileName}")
+                throw IllegalStateException(
+                    localizedContext.getString(R.string.model_error_sha256, spec.fileName)
+                )
             }
 
             if (target.exists()) target.delete()

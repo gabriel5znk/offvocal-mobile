@@ -1,37 +1,46 @@
 package com.znk.offvocal.domain.model
 
+enum class AppLanguage(val id: String) {
+    SYSTEM("system"),
+    ENGLISH("en"),
+    SPANISH("es");
+
+    companion object {
+        fun fromId(id: String?): AppLanguage = entries.firstOrNull { it.id == id } ?: SYSTEM
+    }
+}
+
 enum class RepeatMode {
     OFF,
     QUEUE,
     ONE
 }
 
-enum class TrackSortOrder(val label: String) {
-    TITLE_ASC("Título (A–Z)"),
-    TITLE_DESC("Título (Z–A)"),
-    ARTIST_ASC("Artista (A–Z)"),
-    ALBUM_ASC("Álbum (A–Z)"),
-    DATE_ADDED_DESC("Agregadas recientemente"),
-    DURATION_DESC("Mayor duración")
+enum class TrackSortOrder {
+    TITLE_ASC,
+    TITLE_DESC,
+    ARTIST_ASC,
+    ALBUM_ASC,
+    DATE_ADDED_DESC,
+    DURATION_DESC
 }
 
-enum class SeparationMode(val label: String) {
-    FULL_MIX("Original"),
-    INSTRUMENTAL("Instrumental"),
-    VOCAL_FOCUS("Solo voz")
+enum class SeparationMode {
+    FULL_MIX,
+    INSTRUMENTAL,
+    VOCAL_FOCUS
 }
 
 enum class LatencyPreset(
     val id: String,
-    val label: String,
     val bufferMs: Int,
     val lookaheadFrames: Int,
     val inferenceHopFrames: Int
 ) {
-    SHORT_DELAY("short_delay", "Rápido (~1.0 s)", 1000, 6, 32),
-    BALANCED("balanced", "Balanceado (~1.8 s)", 1800, 8, 64),
-    LIGHT_CPU("light_cpu", "Ligero (~3.0 s)", 3000, 10, 112),
-    LONG_BUFFER("long_buffer", "Buffer largo (~4.5 s)", 4500, 12, 192);
+    SHORT_DELAY("short_delay", 1000, 6, 32),
+    BALANCED("balanced", 1800, 8, 64),
+    LIGHT_CPU("light_cpu", 3000, 10, 112),
+    LONG_BUFFER("long_buffer", 4500, 12, 192);
 
     val hopDurationSec: Float
         get() = (inferenceHopFrames * 1024f) / 44100f
@@ -42,10 +51,10 @@ enum class LatencyPreset(
     }
 }
 
-enum class AudioEngineBackend(val label: String) {
-    BYPASS("Bypass (Mezcla completa)"),
-    SPLEETER_ONNX("Spleeter 2-stems FP16 (ONNX)"),
-    STEREO_FALLBACK("Fallback estéreo Mid/Side")
+enum class AudioEngineBackend {
+    BYPASS,
+    SPLEETER_ONNX,
+    STEREO_FALLBACK
 }
 
 data class Track(
@@ -118,8 +127,22 @@ data class KaraokePreferences(
     val latencyPreset: LatencyPreset = LatencyPreset.BALANCED,
     val preferAiModel: Boolean = true,
     val minDurationSec: Int = 15,
-    val selectedFolderPaths: Set<String> = emptySet()
+    val selectedFolderPaths: Set<String> = emptySet(),
+    val language: AppLanguage = AppLanguage.SYSTEM
 )
+
+sealed class FallbackReason {
+    data object ModelNotDownloaded : FallbackReason()
+    data class InsufficientCpuWarmup(val inferenceSec: Float, val rtf: Float) : FallbackReason()
+    data class InsufficientCpuRuntime(val rtf: Float) : FallbackReason()
+    data class OnnxInitError(val detail: String?) : FallbackReason()
+}
+
+sealed class SleepTimerState {
+    data object Off : SleepTimerState()
+    data object EndOfTrack : SleepTimerState()
+    data class RemainingMinutes(val minutes: Int) : SleepTimerState()
+}
 
 sealed class ModelStatus {
     data object NotDownloaded : ModelStatus()
@@ -137,7 +160,7 @@ data class EngineDiagnostics(
     val bufferCapacityMs: Int = 0,
     val underrunCount: Int = 0,
     val isSilent: Boolean = false,
-    val fallbackReason: String? = null
+    val fallbackReason: FallbackReason? = null
 )
 
 data class PlaybackState(
@@ -151,5 +174,5 @@ data class PlaybackState(
     val repeatMode: RepeatMode = RepeatMode.OFF,
     val diagnostics: EngineDiagnostics = EngineDiagnostics(),
     val errorMessage: String? = null,
-    val sleepTimerLabel: String? = null
+    val sleepTimer: SleepTimerState = SleepTimerState.Off
 )

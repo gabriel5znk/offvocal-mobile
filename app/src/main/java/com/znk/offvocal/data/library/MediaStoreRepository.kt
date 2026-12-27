@@ -4,17 +4,28 @@ import android.content.ContentUris
 import android.content.Context
 import android.os.Build
 import android.provider.MediaStore
+import com.znk.offvocal.R
 import com.znk.offvocal.domain.model.AlbumGroup
+import com.znk.offvocal.domain.model.AppLanguage
 import com.znk.offvocal.domain.model.ArtistGroup
 import com.znk.offvocal.domain.model.FolderGroup
 import com.znk.offvocal.domain.model.Track
+import com.znk.offvocal.i18n.LocaleHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
 class MediaStoreRepository(private val context: Context) {
 
-    suspend fun loadTracks(minDurationSec: Int = 15): List<Track> = withContext(Dispatchers.IO) {
+    suspend fun loadTracks(
+        minDurationSec: Int = 15,
+        language: AppLanguage = AppLanguage.SYSTEM
+    ): List<Track> = withContext(Dispatchers.IO) {
+        val localizedContext = LocaleHelper.applyLanguage(context, language)
+        val untitledLabel = localizedContext.getString(R.string.metadata_untitled)
+        val unknownArtistLabel = localizedContext.getString(R.string.metadata_unknown_artist)
+        val unknownAlbumLabel = localizedContext.getString(R.string.metadata_unknown_album)
+        val rootFolderLabel = localizedContext.getString(R.string.metadata_root_folder)
         val tracks = mutableListOf<Track>()
         val collection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
@@ -60,17 +71,17 @@ class MediaStoreRepository(private val context: Context) {
 
                 while (cursor.moveToNext()) {
                     val id = cursor.getLong(idCol)
-                    val title = cursor.getString(titleCol)?.takeIf { it.isNotBlank() } ?: "Sin título"
+                    val title = cursor.getString(titleCol)?.takeIf { it.isNotBlank() } ?: untitledLabel
                     val artist = cursor.getString(artistCol)
-                        ?.takeIf { it.isNotBlank() && it != "<unknown>" } ?: "Artista desconocido"
+                        ?.takeIf { it.isNotBlank() && it != "<unknown>" } ?: unknownArtistLabel
                     val album = cursor.getString(albumCol)
-                        ?.takeIf { it.isNotBlank() && it != "<unknown>" } ?: "Álbum desconocido"
+                        ?.takeIf { it.isNotBlank() && it != "<unknown>" } ?: unknownAlbumLabel
                     val albumId = cursor.getLong(albumIdCol)
                     val duration = cursor.getLong(durationCol)
                     val path = cursor.getString(dataCol) ?: ""
                     val parentFile = if (path.isNotBlank()) File(path).parentFile else null
                     val folderPath = parentFile?.absolutePath ?: "/"
-                    val folderName = parentFile?.name?.takeIf { it.isNotBlank() } ?: "Raíz"
+                    val folderName = parentFile?.name?.takeIf { it.isNotBlank() } ?: rootFolderLabel
                     val dateAdded = cursor.getLong(dateCol)
                     val size = cursor.getLong(sizeCol)
                     val uri = ContentUris.withAppendedId(collection, id).toString()

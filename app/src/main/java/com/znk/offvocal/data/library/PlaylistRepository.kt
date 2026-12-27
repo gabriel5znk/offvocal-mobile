@@ -26,8 +26,8 @@ class PlaylistRepository(private val playlistDao: PlaylistDao) {
         return playlistDao.getPlaylistItems(playlistId).map { it.toTrack() }
     }
 
-    suspend fun createPlaylist(name: String): Long {
-        val trimmed = name.trim().ifEmpty { "Nueva playlist" }
+    suspend fun createPlaylist(name: String, defaultName: String = "New playlist"): Long {
+        val trimmed = name.trim().ifEmpty { defaultName }
         return playlistDao.insertPlaylist(PlaylistEntity(name = trimmed))
     }
 

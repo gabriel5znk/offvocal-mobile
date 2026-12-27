@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.znk.offvocal.domain.model.AppLanguage
 import com.znk.offvocal.domain.model.KaraokePreferences
 import com.znk.offvocal.domain.model.LatencyPreset
 import com.znk.offvocal.domain.model.SeparationMode
@@ -25,6 +26,7 @@ class PreferencesRepository(private val context: Context) {
         val MIN_DURATION_SEC = intPreferencesKey("min_duration_sec")
         val SELECTED_FOLDERS = stringSetPreferencesKey("selected_folder_paths")
         val SEARCH_HISTORY = stringPreferencesKey("search_history")
+        val LANGUAGE = stringPreferencesKey("app_language")
     }
 
     val preferences: Flow<KaraokePreferences> = context.dataStore.data.map { prefs ->
@@ -36,6 +38,7 @@ class PreferencesRepository(private val context: Context) {
         val preferAi = prefs[Keys.PREFER_AI_MODEL] ?: true
         val minDuration = (prefs[Keys.MIN_DURATION_SEC] ?: 15).coerceIn(0, 180)
         val selectedFolders = prefs[Keys.SELECTED_FOLDERS] ?: emptySet()
+        val language = AppLanguage.fromId(prefs[Keys.LANGUAGE])
         KaraokePreferences(
             mode = mode,
             reductionPercent = reduction,
@@ -43,7 +46,8 @@ class PreferencesRepository(private val context: Context) {
             latencyPreset = preset,
             preferAiModel = preferAi,
             minDurationSec = minDuration,
-            selectedFolderPaths = selectedFolders
+            selectedFolderPaths = selectedFolders,
+            language = language
         )
     }
 
@@ -80,6 +84,10 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun setSelectedFolders(paths: Set<String>) {
         context.dataStore.edit { it[Keys.SELECTED_FOLDERS] = paths }
+    }
+
+    suspend fun setLanguage(language: AppLanguage) {
+        context.dataStore.edit { it[Keys.LANGUAGE] = language.id }
     }
 
     suspend fun addSearchHistory(query: String) {

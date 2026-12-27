@@ -62,10 +62,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.znk.offvocal.R
 import com.znk.offvocal.domain.model.KaraokePreferences
 import com.znk.offvocal.domain.model.LatencyPreset
 import com.znk.offvocal.domain.model.ModelStatus
@@ -78,6 +81,9 @@ import com.znk.offvocal.domain.model.Track
 import com.znk.offvocal.ui.components.SimpleChoiceDialog
 import com.znk.offvocal.ui.components.TrackInfoDialog
 import com.znk.offvocal.ui.components.formatDuration
+import com.znk.offvocal.ui.localizedBadge
+import com.znk.offvocal.ui.localizedLabel
+import com.znk.offvocal.ui.localizedText
 import kotlin.math.roundToInt
 
 @Composable
@@ -146,17 +152,18 @@ fun PlayerScreen(
                 IconButton(onClick = onClose) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = "Cerrar reproductor",
+                        contentDescription = stringResource(R.string.player_close),
                         tint = MaterialTheme.colorScheme.onBackground
                     )
                 }
                 Text(
-                    text = "Reproduciendo ahora",
+                    text = stringResource(R.string.player_now_playing),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.weight(1f)
                 )
-                playbackState.sleepTimerLabel?.let { sleep ->
+                val sleepBadge = playbackState.sleepTimer.localizedBadge()
+                sleepBadge?.let { sleep ->
                     TextButton(onClick = { showSleepTimerDialog = true }) {
                         Text(
                             text = sleep,
@@ -167,7 +174,7 @@ fun PlayerScreen(
                 }
                 if (playbackState.isBuffering && playbackState.isPlaying) {
                     Text(
-                        text = "Buffer...",
+                        text = stringResource(R.string.player_buffering),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(end = 14.dp)
@@ -247,7 +254,7 @@ fun PlayerScreen(
                 }
             } else {
                 Text(
-                    text = "Selecciona una canción desde la Biblioteca.",
+                    text = stringResource(R.string.player_empty_hint),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(20.dp)
@@ -269,7 +276,7 @@ fun PlayerScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Info,
-                        contentDescription = "Información de la canción",
+                        contentDescription = stringResource(R.string.track_info_title),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -279,7 +286,7 @@ fun PlayerScreen(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.PlaylistAdd,
-                        contentDescription = "Agregar a playlist",
+                        contentDescription = stringResource(R.string.library_add_to_playlist_title),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -289,7 +296,7 @@ fun PlayerScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.MoreHoriz,
-                        contentDescription = "Más opciones",
+                        contentDescription = stringResource(R.string.player_more_options),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -297,12 +304,12 @@ fun PlayerScreen(
                 IconButton(onClick = onCycleRepeat) {
                     val icon = if (playbackState.repeatMode == RepeatMode.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat
                     val tint = if (playbackState.repeatMode != RepeatMode.OFF) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                    Icon(imageVector = icon, contentDescription = "Repetir", tint = tint)
+                    Icon(imageVector = icon, contentDescription = stringResource(R.string.action_repeat), tint = tint)
                 }
                 IconButton(onClick = onToggleShuffle) {
                     Icon(
                         imageVector = Icons.Rounded.Shuffle,
-                        contentDescription = "Aleatorio",
+                        contentDescription = stringResource(R.string.action_shuffle),
                         tint = if (playbackState.shuffleEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -355,7 +362,7 @@ fun PlayerScreen(
                 IconButton(onClick = onSkipPrevious, modifier = Modifier.size(48.dp)) {
                     Icon(
                         imageVector = Icons.Rounded.SkipPrevious,
-                        contentDescription = "Anterior",
+                        contentDescription = stringResource(R.string.action_previous),
                         tint = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.size(30.dp)
                     )
@@ -367,7 +374,7 @@ fun PlayerScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.FastRewind,
-                        contentDescription = "Retroceder 10 segundos",
+                        contentDescription = stringResource(R.string.player_rewind_10s),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(26.dp)
                     )
@@ -383,7 +390,7 @@ fun PlayerScreen(
                 ) {
                     Icon(
                         imageVector = if (playbackState.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        contentDescription = if (playbackState.isPlaying) "Pausar" else "Reproducir",
+                        contentDescription = stringResource(if (playbackState.isPlaying) R.string.action_pause else R.string.action_play),
                         modifier = Modifier.size(34.dp)
                     )
                 }
@@ -394,7 +401,7 @@ fun PlayerScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.FastForward,
-                        contentDescription = "Adelantar 10 segundos",
+                        contentDescription = stringResource(R.string.player_forward_10s),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(26.dp)
                     )
@@ -402,7 +409,7 @@ fun PlayerScreen(
                 IconButton(onClick = onSkipNext, modifier = Modifier.size(48.dp)) {
                     Icon(
                         imageVector = Icons.Rounded.SkipNext,
-                        contentDescription = "Siguiente",
+                        contentDescription = stringResource(R.string.action_next),
                         tint = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.size(30.dp)
                     )
@@ -416,7 +423,7 @@ fun PlayerScreen(
             // Karaoke controls section
             Column(modifier = Modifier.padding(horizontal = 20.dp)) {
                 Text(
-                    text = "Separación vocal",
+                    text = stringResource(R.string.player_vocal_separation),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground
                 )
@@ -440,7 +447,7 @@ fun PlayerScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = mode.label,
+                                text = mode.localizedLabel(),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
                                 maxLines = 1,
@@ -452,7 +459,11 @@ fun PlayerScreen(
 
                 if (preferences.mode != SeparationMode.FULL_MIX) {
                     Spacer(modifier = Modifier.height(14.dp))
-                    val label = if (preferences.mode == SeparationMode.INSTRUMENTAL) "Atenuación de voz" else "Atenuación instrumental"
+                    val label = if (preferences.mode == SeparationMode.INSTRUMENTAL) {
+                        stringResource(R.string.player_vocal_attenuation)
+                    } else {
+                        stringResource(R.string.player_instrumental_attenuation)
+                    }
                     Row(modifier = Modifier.fillMaxWidth()) {
                         Text(
                             text = label,
@@ -484,7 +495,7 @@ fun PlayerScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Tono (semitonos)",
+                        text = stringResource(R.string.player_pitch_label),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -498,7 +509,7 @@ fun PlayerScreen(
                         onClick = { onPitchChange((preferences.pitchSemitones - 1).coerceAtLeast(-12)) },
                         enabled = preferences.pitchSemitones > -12
                     ) {
-                        Icon(Icons.Rounded.Remove, contentDescription = "Bajar un semitono", tint = MaterialTheme.colorScheme.onSurface)
+                        Icon(Icons.Rounded.Remove, contentDescription = stringResource(R.string.player_pitch_down), tint = MaterialTheme.colorScheme.onSurface)
                     }
                     Text(
                         text = if (preferences.pitchSemitones > 0) "+${preferences.pitchSemitones} st" else "${preferences.pitchSemitones} st",
@@ -509,7 +520,7 @@ fun PlayerScreen(
                         onClick = { onPitchChange((preferences.pitchSemitones + 1).coerceAtMost(12)) },
                         enabled = preferences.pitchSemitones < 12
                     ) {
-                        Icon(Icons.Rounded.Add, contentDescription = "Subir un semitono", tint = MaterialTheme.colorScheme.onSurface)
+                        Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.player_pitch_up), tint = MaterialTheme.colorScheme.onSurface)
                     }
                 }
                 Slider(
@@ -525,7 +536,7 @@ fun PlayerScreen(
 
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
-                    text = "Buffer en RAM (lookahead)",
+                    text = stringResource(R.string.player_ram_buffer),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -566,14 +577,14 @@ fun PlayerScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "Usando fallback estéreo. Descarga Spleeter FP16 (~38 MB) para mayor limpieza vocal.",
+                            text = stringResource(R.string.player_fallback_banner),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.weight(1f)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         TextButton(onClick = onDownloadModel) {
-                            Text("Descargar")
+                            Text(stringResource(R.string.action_download))
                         }
                     }
                 }
@@ -588,7 +599,7 @@ fun PlayerScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Diagnóstico del motor",
+                        text = stringResource(R.string.player_diagnostics_title),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f)
@@ -609,13 +620,13 @@ fun PlayerScreen(
                             .padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        DiagnosticRow("Motor", diag.backend.label)
-                        DiagnosticRow("Preset activo", diag.activePreset.label)
-                        DiagnosticRow("Buffer RAM", "${diag.bufferFillMs} / ${diag.bufferCapacityMs} ms")
-                        DiagnosticRow("RTF medido", if (diag.measuredRtf > 0f) "%.2f".format(diag.measuredRtf) else "-")
-                        DiagnosticRow("Underruns", diag.underrunCount.toString())
+                        DiagnosticRow(stringResource(R.string.player_diag_engine), diag.backend.localizedLabel())
+                        DiagnosticRow(stringResource(R.string.player_diag_preset), diag.activePreset.localizedLabel())
+                        DiagnosticRow(stringResource(R.string.player_diag_buffer), "${diag.bufferFillMs} / ${diag.bufferCapacityMs} ms")
+                        DiagnosticRow(stringResource(R.string.player_diag_rtf), if (diag.measuredRtf > 0f) "%.2f".format(diag.measuredRtf) else "-")
+                        DiagnosticRow(stringResource(R.string.player_diag_underruns), diag.underrunCount.toString())
                         diag.fallbackReason?.let { reason ->
-                            DiagnosticRow("Motivo fallback", reason)
+                            DiagnosticRow(stringResource(R.string.player_diag_fallback_reason), reason.localizedText())
                         }
                     }
                 }
@@ -625,8 +636,9 @@ fun PlayerScreen(
 
     if (showTrackInfo && track != null) {
         val diag = playbackState.diagnostics
+        val backendLabel = diag.backend.localizedLabel()
         val engineSummary = buildString {
-            append(diag.backend.label)
+            append(backendLabel)
             if (diag.measuredRtf > 0f) append(" · RTF ${"%.2f".format(diag.measuredRtf)}")
         }
         TrackInfoDialog(
@@ -648,52 +660,53 @@ fun PlayerScreen(
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    PlayerMenuRow(Icons.Rounded.Info, "Información de la canción") {
+                    PlayerMenuRow(Icons.Rounded.Info, stringResource(R.string.track_info_title)) {
                         showMoreMenu = false
                         showTrackInfo = true
                     }
-                    PlayerMenuRow(Icons.AutoMirrored.Rounded.QueueMusic, "Ir a la cola actual") {
+                    PlayerMenuRow(Icons.AutoMirrored.Rounded.QueueMusic, stringResource(R.string.player_go_to_queue)) {
                         showMoreMenu = false
                         onOpenQueue()
                     }
-                    PlayerMenuRow(Icons.AutoMirrored.Rounded.QueueMusic, "Agregar a una cola...") {
+                    PlayerMenuRow(Icons.AutoMirrored.Rounded.QueueMusic, stringResource(R.string.library_add_to_queue_ellipsis)) {
                         showMoreMenu = false
                         showQueuePicker = true
                     }
-                    PlayerMenuRow(Icons.AutoMirrored.Rounded.PlaylistAdd, "Agregar a playlist...") {
+                    PlayerMenuRow(Icons.AutoMirrored.Rounded.PlaylistAdd, stringResource(R.string.library_add_to_playlist_ellipsis)) {
                         showMoreMenu = false
                         showPlaylistPicker = true
                     }
-                    PlayerMenuRow(Icons.Rounded.Timer, "Temporizador de apagado...") {
+                    PlayerMenuRow(Icons.Rounded.Timer, stringResource(R.string.player_sleep_timer_ellipsis)) {
                         showMoreMenu = false
                         showSleepTimerDialog = true
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showMoreMenu = false }) { Text("Cerrar") }
+                TextButton(onClick = { showMoreMenu = false }) { Text(stringResource(R.string.action_close)) }
             }
         )
     }
 
     if (showSleepTimerDialog) {
+        val activeSleepBadge = playbackState.sleepTimer.localizedBadge()
         AlertDialog(
             onDismissRequest = { showSleepTimerDialog = false },
-            title = { Text("Temporizador de apagado") },
+            title = { Text(stringResource(R.string.player_sleep_timer_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    if (playbackState.sleepTimerLabel != null) {
-                        PlayerMenuRow(Icons.Rounded.Timer, "Desactivar (${playbackState.sleepTimerLabel})") {
+                    if (activeSleepBadge != null) {
+                        PlayerMenuRow(Icons.Rounded.Timer, stringResource(R.string.player_sleep_turn_off, activeSleepBadge)) {
                             showSleepTimerDialog = false
                             onCancelSleepTimer()
                         }
                     }
-                    PlayerMenuRow(Icons.Rounded.Timer, "Al terminar la canción actual") {
+                    PlayerMenuRow(Icons.Rounded.Timer, stringResource(R.string.player_sleep_end_of_track)) {
                         showSleepTimerDialog = false
                         onSetSleepEndOfTrack()
                     }
                     listOf(15, 30, 45, 60).forEach { mins ->
-                        PlayerMenuRow(Icons.Rounded.Timer, "En $mins minutos") {
+                        PlayerMenuRow(Icons.Rounded.Timer, pluralStringResource(R.plurals.sleep_in_minutes, mins, mins)) {
                             showSleepTimerDialog = false
                             onSetSleepMinutes(mins)
                         }
@@ -701,16 +714,16 @@ fun PlayerScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showSleepTimerDialog = false }) { Text("Cerrar") }
+                TextButton(onClick = { showSleepTimerDialog = false }) { Text(stringResource(R.string.action_close)) }
             }
         )
     }
 
     if (showQueuePicker && track != null) {
         SimpleChoiceDialog(
-            title = "Agregar a una cola",
+            title = stringResource(R.string.library_add_to_queue_title),
             options = queues.map { it.id to "${it.name} (${it.trackCount})" },
-            emptyMessage = "No hay colas disponibles.",
+            emptyMessage = stringResource(R.string.library_no_queues_available),
             onDismiss = { showQueuePicker = false },
             onSelect = { qId ->
                 showQueuePicker = false
@@ -721,9 +734,9 @@ fun PlayerScreen(
 
     if (showPlaylistPicker && track != null) {
         SimpleChoiceDialog(
-            title = "Agregar a playlist",
+            title = stringResource(R.string.library_add_to_playlist_title),
             options = playlists.map { it.id to "${it.name} (${it.trackCount})" },
-            emptyMessage = "Crea primero una playlist en la pestaña Listas.",
+            emptyMessage = stringResource(R.string.library_create_playlist_first),
             onDismiss = { showPlaylistPicker = false },
             onSelect = { pId ->
                 showPlaylistPicker = false

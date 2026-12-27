@@ -3,9 +3,11 @@ package com.znk.offvocal
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import androidx.annotation.StringRes
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -41,6 +43,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -50,6 +53,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.znk.offvocal.data.library.FolderUriResolver
@@ -57,6 +63,7 @@ import com.znk.offvocal.domain.model.KaraokePreferences
 import com.znk.offvocal.domain.model.ModelStatus
 import com.znk.offvocal.domain.model.PlaylistSummary
 import com.znk.offvocal.domain.model.QueueSummary
+import com.znk.offvocal.i18n.LocaleHelper
 import com.znk.offvocal.ui.LibraryTab
 import com.znk.offvocal.ui.MainViewModel
 import com.znk.offvocal.ui.components.MiniPlayerBar
@@ -67,11 +74,11 @@ import com.znk.offvocal.ui.screens.QueueScreen
 import com.znk.offvocal.ui.screens.SettingsScreen
 import com.znk.offvocal.ui.theme.OffVocalTheme
 
-private enum class MainTab(val label: String, val icon: ImageVector) {
-    LIBRARY("Biblioteca", Icons.Rounded.LibraryMusic),
-    QUEUES("Colas", Icons.AutoMirrored.Rounded.QueueMusic),
-    PLAYLISTS("Listas", Icons.AutoMirrored.Rounded.PlaylistPlay),
-    SETTINGS("Ajustes", Icons.Rounded.Settings)
+private enum class MainTab(@StringRes val labelRes: Int, val icon: ImageVector) {
+    LIBRARY(R.string.tab_library, Icons.Rounded.LibraryMusic),
+    QUEUES(R.string.tab_queues, Icons.AutoMirrored.Rounded.QueueMusic),
+    PLAYLISTS(R.string.tab_playlists, Icons.AutoMirrored.Rounded.PlaylistPlay),
+    SETTINGS(R.string.tab_settings, Icons.Rounded.Settings)
 }
 
 class MainActivity : ComponentActivity() {
@@ -85,31 +92,44 @@ class MainActivity : ComponentActivity() {
         )
 
         setContent {
-            OffVocalTheme {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background,
-                    contentColor = MaterialTheme.colorScheme.onBackground
-                ) {
-                    val hasPermission by viewModel.hasAudioPermission.collectAsState()
-                    val allTracks by viewModel.allTracks.collectAsState()
-                    val tracks by viewModel.filteredTracks.collectAsState()
-                    val folders by viewModel.folders.collectAsState()
-                    val albums by viewModel.albums.collectAsState()
-                    val artists by viewModel.artists.collectAsState()
-                    val searchQuery by viewModel.searchQuery.collectAsState()
-                    val isSearchOpen by viewModel.isSearchOpen.collectAsState()
-                    val searchHistory by viewModel.searchHistory.collectAsState()
-                    val sortOrder by viewModel.sortOrder.collectAsState()
-                    val queueSearchQuery by viewModel.queueSearchQuery.collectAsState()
-                    val queues by viewModel.queues.collectAsState()
-                    val activeQueue by viewModel.activeQueue.collectAsState()
-                    val queueItems by viewModel.activeQueueItems.collectAsState()
-                    val playlists by viewModel.playlists.collectAsState()
-                    val currentTrackId by viewModel.currentTrackId.collectAsState()
-                    val currentItemId by viewModel.currentItemId.collectAsState()
-                    val preferences by viewModel.preferences.collectAsState()
-                    val modelStatus by viewModel.modelStatus.collectAsState()
+            val preferences by viewModel.preferences.collectAsState()
+            val baseContext = LocalContext.current
+            val baseConfig = LocalConfiguration.current
+            val localizedContext = remember(preferences.language, baseConfig) {
+                LocaleHelper.applyLanguage(baseContext, preferences.language)
+            }
+            val localizedConfig = remember(localizedContext) {
+                Configuration(localizedContext.resources.configuration)
+            }
+
+            CompositionLocalProvider(
+                LocalContext provides localizedContext,
+                LocalConfiguration provides localizedConfig
+            ) {
+                OffVocalTheme {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.background,
+                        contentColor = MaterialTheme.colorScheme.onBackground
+                    ) {
+                        val hasPermission by viewModel.hasAudioPermission.collectAsState()
+                        val allTracks by viewModel.allTracks.collectAsState()
+                        val tracks by viewModel.filteredTracks.collectAsState()
+                        val folders by viewModel.folders.collectAsState()
+                        val albums by viewModel.albums.collectAsState()
+                        val artists by viewModel.artists.collectAsState()
+                        val searchQuery by viewModel.searchQuery.collectAsState()
+                        val isSearchOpen by viewModel.isSearchOpen.collectAsState()
+                        val searchHistory by viewModel.searchHistory.collectAsState()
+                        val sortOrder by viewModel.sortOrder.collectAsState()
+                        val queueSearchQuery by viewModel.queueSearchQuery.collectAsState()
+                        val queues by viewModel.queues.collectAsState()
+                        val activeQueue by viewModel.activeQueue.collectAsState()
+                        val queueItems by viewModel.activeQueueItems.collectAsState()
+                        val playlists by viewModel.playlists.collectAsState()
+                        val currentTrackId by viewModel.currentTrackId.collectAsState()
+                        val currentItemId by viewModel.currentItemId.collectAsState()
+                        val modelStatus by viewModel.modelStatus.collectAsState()
 
                     var currentTab by remember { mutableStateOf(MainTab.LIBRARY) }
                     var libraryTab by remember { mutableStateOf(LibraryTab.SONGS) }
@@ -279,6 +299,7 @@ class MainActivity : ComponentActivity() {
                                         preferences = preferences,
                                         modelStatus = modelStatus,
                                         allTracks = allTracks,
+                                        onLanguageChange = viewModel::setLanguage,
                                         onPickSystemFolder = launchSystemFolderPicker,
                                         onRemoveSelectedFolder = viewModel::removeSelectedFolder,
                                         onPreferAiChange = viewModel::setPreferAiModel,
@@ -307,6 +328,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
+            }
             }
         }
     }
@@ -349,15 +371,16 @@ private fun CompactBottomBar(
                             )
                     )
                     Spacer(modifier = Modifier.height(6.dp))
+                    val tabLabel = stringResource(tab.labelRes)
                     Icon(
                         imageVector = tab.icon,
-                        contentDescription = tab.label,
+                        contentDescription = tabLabel,
                         tint = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(22.dp)
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = tab.label,
+                        text = tabLabel,
                         style = MaterialTheme.typography.labelSmall,
                         color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                     )

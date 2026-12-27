@@ -52,8 +52,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.znk.offvocal.R
 import com.znk.offvocal.domain.model.PlaylistSummary
 import com.znk.offvocal.domain.model.QueueItemModel
 import com.znk.offvocal.domain.model.QueueSummary
@@ -146,7 +148,7 @@ fun QueueScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = if (activeQueue != null) "$activeQueuePos. ${activeQueue.name}" else "Sin cola",
+                        text = if (activeQueue != null) "$activeQueuePos. ${activeQueue.name}" else stringResource(R.string.queue_none),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
@@ -155,7 +157,7 @@ fun QueueScreen(
                     )
                     Icon(
                         imageVector = Icons.Rounded.ExpandMore,
-                        contentDescription = "Cambiar cola",
+                        contentDescription = stringResource(R.string.queue_switch),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -181,7 +183,7 @@ fun QueueScreen(
                     }
                     HorizontalDivider()
                     DropdownMenuItem(
-                        text = { Text("Nueva cola...") },
+                        text = { Text(stringResource(R.string.queue_new_ellipsis)) },
                         onClick = {
                             dropdownExpanded = false
                             showCreateDialog = true
@@ -189,14 +191,14 @@ fun QueueScreen(
                     )
                     if (activeQueue != null) {
                         DropdownMenuItem(
-                            text = { Text("Renombrar cola...") },
+                            text = { Text(stringResource(R.string.queue_rename_ellipsis)) },
                             onClick = {
                                 dropdownExpanded = false
                                 showRenameDialog = true
                             }
                         )
                         DropdownMenuItem(
-                            text = { Text("Eliminar cola actual") },
+                            text = { Text(stringResource(R.string.queue_delete_current)) },
                             onClick = {
                                 dropdownExpanded = false
                                 onDeleteQueue(activeQueue.id)
@@ -207,13 +209,13 @@ fun QueueScreen(
             }
 
             IconButton(onClick = { showCreateDialog = true }) {
-                Icon(Icons.Rounded.Add, contentDescription = "Nueva cola")
+                Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.queue_new_title))
             }
             if (activeQueue != null && items.isNotEmpty()) {
                 IconButton(onClick = { onClearQueue(activeQueue.id) }) {
                     Icon(
                         Icons.Rounded.DeleteSweep,
-                        contentDescription = "Vaciar cola",
+                        contentDescription = stringResource(R.string.queue_clear),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -238,7 +240,7 @@ fun QueueScreen(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.MyLocation,
-                    contentDescription = "Ir a canción actual",
+                    contentDescription = stringResource(R.string.queue_jump_current),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -247,7 +249,7 @@ fun QueueScreen(
                 val shuffleOn = activeQueue?.shuffleEnabled == true
                 Icon(
                     imageVector = Icons.Rounded.Shuffle,
-                    contentDescription = "Aleatorio",
+                    contentDescription = stringResource(R.string.action_shuffle),
                     tint = if (shuffleOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -256,7 +258,7 @@ fun QueueScreen(
                 val repeat = activeQueue?.repeatMode ?: RepeatMode.OFF
                 val icon = if (repeat == RepeatMode.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat
                 val tint = if (repeat != RepeatMode.OFF) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                Icon(imageVector = icon, contentDescription = "Repetir", tint = tint)
+                Icon(imageVector = icon, contentDescription = stringResource(R.string.action_repeat), tint = tint)
             }
 
             Column(
@@ -270,7 +272,7 @@ fun QueueScreen(
                 )
                 Text(
                     text = if (activeQueue?.shuffleEnabled == true) {
-                        "${formatTotalDuration(totalDurationMs)}  ·  Aleatorio"
+                        stringResource(R.string.queue_duration_shuffled, formatTotalDuration(totalDurationMs))
                     } else {
                         formatTotalDuration(totalDurationMs)
                     },
@@ -285,7 +287,7 @@ fun QueueScreen(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Save,
-                    contentDescription = "Guardar cola como playlist",
+                    contentDescription = stringResource(R.string.queue_save_as_playlist),
                     tint = MaterialTheme.colorScheme.onSurface
                 )
             }
@@ -304,9 +306,9 @@ fun QueueScreen(
                 ) {
                     Text(
                         text = if (queueSearchQuery.isNotBlank()) {
-                            "No hay pistas en esta cola que coincidan con \"$queueSearchQuery\"."
+                            stringResource(R.string.queue_empty_search, queueSearchQuery)
                         } else {
-                            "Esta cola está vacía."
+                            stringResource(R.string.queue_empty)
                         },
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -314,7 +316,7 @@ fun QueueScreen(
                     if (queueSearchQuery.isBlank()) {
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "Reproduce una canción desde la Biblioteca o usa el menú de opciones para añadir pistas aquí.",
+                            text = stringResource(R.string.queue_empty_hint),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -357,7 +359,7 @@ fun QueueScreen(
         OutlinedTextField(
             value = queueSearchQuery,
             onValueChange = onQueueSearchChange,
-            placeholder = { Text("Buscar en esta cola...") },
+            placeholder = { Text(stringResource(R.string.queue_search_placeholder)) },
             singleLine = true,
             leadingIcon = {
                 Icon(
@@ -369,7 +371,7 @@ fun QueueScreen(
             trailingIcon = {
                 if (queueSearchQuery.isNotEmpty()) {
                     IconButton(onClick = { onQueueSearchChange("") }) {
-                        Icon(Icons.Rounded.Close, contentDescription = "Limpiar búsqueda")
+                        Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.library_clear_search))
                     }
                 }
             },
@@ -398,38 +400,38 @@ fun QueueScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     if (realIdx > 0) {
-                        QueueActionRow("Subir una posición") {
+                        QueueActionRow(stringResource(R.string.queue_move_up_one)) {
                             actionItem = null
                             onMoveItem(item.queueId, realIdx, realIdx - 1)
                         }
                     }
                     if (realIdx < items.lastIndex) {
-                        QueueActionRow("Bajar una posición") {
+                        QueueActionRow(stringResource(R.string.queue_move_down_one)) {
                             actionItem = null
                             onMoveItem(item.queueId, realIdx, realIdx + 1)
                         }
                     }
-                    QueueActionRow("Añadir a playlist...") {
+                    QueueActionRow(stringResource(R.string.library_add_to_playlist_ellipsis)) {
                         actionItem = null
                         playlistPickerTrack = item.track
                     }
-                    QueueActionRow("Quitar de esta cola") {
+                    QueueActionRow(stringResource(R.string.queue_remove_from_queue)) {
                         actionItem = null
                         onRemoveItem(item.queueId, item.itemId)
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { actionItem = null }) { Text("Cerrar") }
+                TextButton(onClick = { actionItem = null }) { Text(stringResource(R.string.action_close)) }
             }
         )
     }
 
     playlistPickerTrack?.let { target ->
         SimpleChoiceDialog(
-            title = "Añadir a playlist",
+            title = stringResource(R.string.library_add_to_playlist_title),
             options = playlists.map { it.id to "${it.name} (${it.trackCount})" },
-            emptyMessage = "Crea primero una playlist en la pestaña Playlists.",
+            emptyMessage = stringResource(R.string.library_create_playlist_first),
             onDismiss = { playlistPickerTrack = null },
             onSelect = { pId ->
                 playlistPickerTrack = null
@@ -440,9 +442,9 @@ fun QueueScreen(
 
     if (showCreateDialog) {
         TextInputDialog(
-            title = "Nueva cola",
-            placeholder = "Ej. Karaoke, Viaje, Favoritas",
-            confirmLabel = "Crear",
+            title = stringResource(R.string.queue_new_title),
+            placeholder = stringResource(R.string.queue_new_placeholder),
+            confirmLabel = stringResource(R.string.action_create),
             onDismiss = { showCreateDialog = false },
             onConfirm = { name ->
                 showCreateDialog = false
@@ -453,10 +455,10 @@ fun QueueScreen(
 
     if (showRenameDialog && activeQueue != null) {
         TextInputDialog(
-            title = "Renombrar cola",
+            title = stringResource(R.string.queue_rename_title),
             initialValue = activeQueue.name,
-            placeholder = "Nombre de la cola",
-            confirmLabel = "Guardar",
+            placeholder = stringResource(R.string.queue_name_placeholder),
+            confirmLabel = stringResource(R.string.action_save),
             onDismiss = { showRenameDialog = false },
             onConfirm = { name ->
                 showRenameDialog = false
@@ -467,10 +469,10 @@ fun QueueScreen(
 
     if (showSavePlaylistDialog && activeQueue != null) {
         TextInputDialog(
-            title = "Guardar cola como playlist",
+            title = stringResource(R.string.queue_save_playlist_title),
             initialValue = activeQueue.name,
-            placeholder = "Nombre de la playlist",
-            confirmLabel = "Guardar",
+            placeholder = stringResource(R.string.playlists_name_placeholder),
+            confirmLabel = stringResource(R.string.action_save),
             onDismiss = { showSavePlaylistDialog = false },
             onConfirm = { name ->
                 showSavePlaylistDialog = false
@@ -557,7 +559,7 @@ private fun MusicoletQueueRow(
             IconButton(onClick = onMoreClick) {
                 Icon(
                     imageVector = Icons.Rounded.MoreHoriz,
-                    contentDescription = "Opciones de pista",
+                    contentDescription = stringResource(R.string.action_track_options),
                     tint = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }

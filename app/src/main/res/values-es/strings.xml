@@ -1,0 +1,271 @@
+<resources>
+    <string name="app_name">OffVocal</string>
+    <string name="notification_channel_name">Reproducción de audio</string>
+    <string name="notification_channel_desc">Controles del reproductor local y separación vocal</string>
+
+    <!-- Navegación principal -->
+    <string name="tab_library">Biblioteca</string>
+    <string name="tab_queues">Colas</string>
+    <string name="tab_playlists">Listas</string>
+    <string name="tab_settings">Ajustes</string>
+
+    <!-- Pestañas de biblioteca -->
+    <string name="library_tab_songs">Canciones</string>
+    <string name="library_tab_folders">Carpetas</string>
+    <string name="library_tab_albums">Álbumes</string>
+    <string name="library_tab_artists">Artistas</string>
+
+    <!-- Acciones y etiquetas comunes -->
+    <string name="action_close">Cerrar</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_create">Crear</string>
+    <string name="action_save">Guardar</string>
+    <string name="action_remove">Quitar</string>
+    <string name="action_clear">Limpiar</string>
+    <string name="action_back">Volver</string>
+    <string name="action_play">Reproducir</string>
+    <string name="action_pause">Pausar</string>
+    <string name="action_next">Siguiente</string>
+    <string name="action_previous">Anterior</string>
+    <string name="action_rename">Renombrar</string>
+    <string name="action_delete">Eliminar</string>
+    <string name="action_options">Opciones</string>
+    <string name="action_track_options">Opciones de pista</string>
+    <string name="action_shuffle">Aleatorio</string>
+    <string name="action_repeat">Repetir</string>
+    <string name="action_search">Buscar</string>
+    <string name="action_sort">Ordenar</string>
+    <string name="action_refresh_library">Recargar biblioteca</string>
+    <string name="action_move_up">Subir</string>
+    <string name="action_move_down">Bajar</string>
+    <string name="action_download">Descargar</string>
+
+    <!-- Plurales -->
+    <plurals name="song_count">
+        <item quantity="one">%d canción</item>
+        <item quantity="other">%d canciones</item>
+    </plurals>
+    <plurals name="folder_count">
+        <item quantity="one">%d carpeta</item>
+        <item quantity="other">%d carpetas</item>
+    </plurals>
+    <plurals name="selected_folder_count">
+        <item quantity="one">%d carpeta seleccionada.</item>
+        <item quantity="other">%d carpetas seleccionadas.</item>
+    </plurals>
+    <plurals name="search_results_count">
+        <item quantity="one">%1$d resultado para \"%2$s\"</item>
+        <item quantity="other">%1$d resultados para \"%2$s\"</item>
+    </plurals>
+    <plurals name="group_options_subtitle">
+        <item quantity="one">Opciones para %d canción</item>
+        <item quantity="other">Opciones para %d canciones</item>
+    </plurals>
+    <plurals name="sleep_in_minutes">
+        <item quantity="one">En %d minuto</item>
+        <item quantity="other">En %d minutos</item>
+    </plurals>
+
+    <!-- Pantalla de biblioteca -->
+    <string name="library_title">Biblioteca</string>
+    <string name="library_close_search">Cerrar búsqueda</string>
+    <string name="library_clear_search">Limpiar búsqueda</string>
+    <string name="library_search_placeholder">Buscar por título, álbum o artista</string>
+    <string name="library_search_in_list">Buscar en esta lista...</string>
+    <string name="library_choose_music_folders">Elegir carpetas de música</string>
+    <string name="library_folder_options">Opciones de carpeta</string>
+    <string name="library_all_folders_options">Opciones de todas las carpetas</string>
+    <string name="library_all_folders_title">Todas las carpetas</string>
+    <string name="library_folder_default_title">Carpeta</string>
+    <string name="library_internal_storage">Almacenamiento interno</string>
+    <string name="library_folders_summary">%1$s, %2$s  ·  %3$s</string>
+    <string name="library_permission_title">Acceso a tu música local</string>
+    <string name="library_permission_desc">Concede permiso de lectura de audio para elegir tus carpetas de música sin copiar ni duplicar archivos.</string>
+    <string name="library_permission_allow">Permitir acceso</string>
+    <string name="library_empty_folder_title">Elige tu carpeta de música</string>
+    <string name="library_empty_folder_desc">Se abrirá el selector de carpetas del sistema para que elijas un directorio ordenado. Se incluirán automáticamente todas las canciones y subcarpetas con audio dentro de esa carpeta.</string>
+    <string name="library_select_device_folder">Seleccionar carpeta del dispositivo</string>
+    <string name="library_search_empty_hint">Escribe el título de una canción, artista, álbum o carpeta.</string>
+    <string name="library_clear_search_history">Limpiar historial de búsqueda</string>
+    <string name="library_empty_folders">No hay carpetas seleccionadas con audio.</string>
+    <string name="library_empty_albums">No se encontraron álbumes.</string>
+    <string name="library_empty_artists">No se encontraron artistas.</string>
+    <string name="library_empty_tracks">No hay canciones en las carpetas seleccionadas que coincidan con el filtro.</string>
+    <string name="library_sort_title">Ordenar canciones</string>
+    <string name="library_play_next">Reproducir después de la canción actual</string>
+    <string name="library_add_to_queue_ellipsis">Agregar a una cola...</string>
+    <string name="library_add_to_playlist_ellipsis">Agregar a una lista...</string>
+    <string name="library_add_to_playlists_ellipsis">Agregar a listas de reproducción...</string>
+    <string name="library_shuffle_and_play">Poner en aleatorio y reproducir</string>
+    <string name="library_add_to_queue_title">Agregar a una cola</string>
+    <string name="library_no_queues_available">No hay colas disponibles.</string>
+    <string name="library_add_to_playlist_title">Agregar a una lista</string>
+    <string name="library_create_playlist_first">Crea primero una lista en la pestaña Listas.</string>
+
+    <!-- Criterios de ordenación -->
+    <string name="sort_title_asc">Título (A–Z)</string>
+    <string name="sort_title_desc">Título (Z–A)</string>
+    <string name="sort_artist_asc">Artista (A–Z)</string>
+    <string name="sort_album_asc">Álbum (A–Z)</string>
+    <string name="sort_date_added_desc">Agregadas recientemente</string>
+    <string name="sort_duration_desc">Mayor duración</string>
+
+    <!-- Selector de carpetas -->
+    <string name="folders_dialog_title">Carpetas de música</string>
+    <string name="folders_dialog_desc">Cada carpeta seleccionada incluye automáticamente todas sus subcarpetas con audio.</string>
+    <string name="folders_dialog_empty">No hay carpetas seleccionadas todavía.</string>
+    <string name="folders_dialog_item">%1$s (%2$s)</string>
+    <string name="folders_dialog_pick">Elegir carpeta...</string>
+
+    <!-- Información de la canción -->
+    <string name="track_info_title">Información de la canción</string>
+    <string name="track_info_reading">Leyendo metadatos...</string>
+    <string name="track_info_mono">Mono</string>
+    <string name="track_info_stereo">Estéreo</string>
+    <string name="track_info_label_title">Título</string>
+    <string name="track_info_label_artist">Artista</string>
+    <string name="track_info_label_album">Álbum</string>
+    <string name="track_info_label_duration">Duración</string>
+    <string name="track_info_label_audio">Audio</string>
+    <string name="track_info_label_size">Tamaño</string>
+    <string name="track_info_label_folder">Carpeta</string>
+    <string name="track_info_label_engine">Motor</string>
+
+    <!-- Pantalla de colas -->
+    <string name="queue_default_name">Cola principal</string>
+    <string name="queue_new_default_name">Nueva cola</string>
+    <string name="queue_none">Sin cola</string>
+    <string name="queue_switch">Cambiar cola</string>
+    <string name="queue_new_ellipsis">Nueva cola...</string>
+    <string name="queue_rename_ellipsis">Renombrar cola...</string>
+    <string name="queue_delete_current">Eliminar cola actual</string>
+    <string name="queue_new_title">Nueva cola</string>
+    <string name="queue_clear">Vaciar cola</string>
+    <string name="queue_jump_current">Ir a la canción actual</string>
+    <string name="queue_duration_shuffled">%1$s  ·  Aleatorio</string>
+    <string name="queue_save_as_playlist">Guardar cola como lista</string>
+    <string name="queue_empty_search">No hay pistas en esta cola que coincidan con \"%1$s\".</string>
+    <string name="queue_empty">Esta cola está vacía.</string>
+    <string name="queue_empty_hint">Reproduce una canción desde la Biblioteca o usa el menú de opciones para agregar pistas aquí.</string>
+    <string name="queue_search_placeholder">Buscar en esta cola...</string>
+    <string name="queue_move_up_one">Subir una posición</string>
+    <string name="queue_move_down_one">Bajar una posición</string>
+    <string name="queue_remove_from_queue">Quitar de esta cola</string>
+    <string name="queue_new_placeholder">Ej.: Karaoke, Viaje, Favoritas</string>
+    <string name="queue_rename_title">Renombrar cola</string>
+    <string name="queue_name_placeholder">Nombre de la cola</string>
+    <string name="queue_save_playlist_title">Guardar cola como lista</string>
+
+    <!-- Pantalla de listas de reproducción -->
+    <string name="playlists_title">Listas de reproducción</string>
+    <string name="playlists_create">Crear lista</string>
+    <string name="playlists_smart_all">Todas las canciones</string>
+    <string name="playlists_smart_recent">Agregadas recientemente</string>
+    <string name="playlists_your_playlists">Tus listas de reproducción</string>
+    <string name="playlists_empty_search">No hay listas que coincidan con \"%1$s\".</string>
+    <string name="playlists_empty_hint">Crea una lista con el botón + o guarda tu cola actual como lista.</string>
+    <string name="playlists_play">Reproducir lista</string>
+    <string name="playlists_play_all">Reproducir todo</string>
+    <string name="playlists_play_shuffled">Reproducir en aleatorio</string>
+    <string name="playlists_smart_empty">No hay canciones disponibles en tus carpetas seleccionadas.</string>
+    <string name="playlists_detail_empty">Esta lista no tiene canciones todavía.</string>
+    <string name="playlists_search_placeholder">Buscar lista de reproducción...</string>
+    <string name="playlists_new_title">Nueva lista</string>
+    <string name="playlists_rename_title">Renombrar lista</string>
+    <string name="playlists_name_placeholder">Nombre de la lista</string>
+    <string name="playlists_new_default_name">Nueva lista</string>
+
+    <!-- Pantalla del reproductor -->
+    <string name="player_close">Cerrar reproductor</string>
+    <string name="player_now_playing">Reproduciendo ahora</string>
+    <string name="player_buffering">Cargando búfer...</string>
+    <string name="player_empty_hint">Selecciona una canción desde la Biblioteca.</string>
+    <string name="player_more_options">Más opciones</string>
+    <string name="player_rewind_10s">Retroceder 10 segundos</string>
+    <string name="player_forward_10s">Adelantar 10 segundos</string>
+    <string name="player_vocal_separation">Separación vocal</string>
+    <string name="player_vocal_attenuation">Atenuación de voz</string>
+    <string name="player_instrumental_attenuation">Atenuación instrumental</string>
+    <string name="player_pitch_label">Tono (semitonos)</string>
+    <string name="player_pitch_down">Bajar un semitono</string>
+    <string name="player_pitch_up">Subir un semitono</string>
+    <string name="player_ram_buffer">Búfer en RAM (lectura adelantada)</string>
+    <string name="player_fallback_banner">Usando respaldo estéreo. Descarga Spleeter FP16 (~38 MB) para una mayor limpieza vocal.</string>
+    <string name="player_diagnostics_title">Diagnóstico del motor</string>
+    <string name="player_diag_engine">Motor</string>
+    <string name="player_diag_preset">Preajuste activo</string>
+    <string name="player_diag_buffer">Búfer RAM</string>
+    <string name="player_diag_rtf">RTF medido</string>
+    <string name="player_diag_underruns">Cortes de búfer</string>
+    <string name="player_diag_fallback_reason">Motivo del respaldo</string>
+    <string name="player_go_to_queue">Ir a la cola actual</string>
+    <string name="player_sleep_timer_ellipsis">Temporizador de apagado...</string>
+    <string name="player_sleep_timer_title">Temporizador de apagado</string>
+    <string name="player_sleep_turn_off">Desactivar (%1$s)</string>
+    <string name="player_sleep_end_of_track">Al terminar la canción actual</string>
+    <string name="player_sleep_badge_end">Fin de pista</string>
+    <string name="player_sleep_badge_min">%d min</string>
+
+    <!-- Modos de separación -->
+    <string name="mode_original">Original</string>
+    <string name="mode_instrumental">Instrumental</string>
+    <string name="mode_vocals_only">Solo voz</string>
+
+    <!-- Preajustes de latencia -->
+    <string name="preset_short_delay">Rápido (~1.0 s)</string>
+    <string name="preset_balanced">Balanceado (~1.8 s)</string>
+    <string name="preset_light_cpu">Ligero (~3.0 s)</string>
+    <string name="preset_long_buffer">Búfer largo (~4.5 s)</string>
+
+    <!-- Motores de audio y diagnóstico -->
+    <string name="backend_bypass">Directo (Original)</string>
+    <string name="backend_spleeter">Spleeter 2-stems FP16 (ONNX)</string>
+    <string name="backend_stereo_fallback">Respaldo estéreo Mid/Side</string>
+    <string name="fallback_model_not_downloaded">Modelo no descargado</string>
+    <string name="fallback_cpu_warmup">CPU insuficiente (1 inferencia: %1$.2f s, RTF %2$.2f)</string>
+    <string name="fallback_cpu_runtime">CPU insuficiente (RTF %1$.2f)</string>
+    <string name="fallback_onnx_init">Error al inicializar ONNX</string>
+    <string name="error_playback_failed">No se pudo reproducir el archivo: %1$s</string>
+    <string name="error_unsupported_format">formato no compatible</string>
+    <string name="error_no_audio_track">No se encontró ninguna pista de audio en el archivo</string>
+
+    <!-- Pantalla de ajustes -->
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_language_title">Idioma</string>
+    <string name="settings_language_desc">Usa el idioma del sistema de forma predeterminada (inglés si no es compatible).</string>
+    <string name="settings_language_system">Predeterminado del sistema (%1$s)</string>
+    <string name="settings_language_english">English</string>
+    <string name="settings_language_spanish">Español</string>
+    <string name="settings_model_title">Modelo de separación vocal</string>
+    <string name="settings_model_desc">Spleeter 2-stems FP16 se descarga desde Hugging Face con verificación SHA-256. No se guardan pistas separadas en disco.</string>
+    <string name="settings_model_not_downloaded">Estado: no descargado (~38 MB requeridos).</string>
+    <string name="settings_model_download">Descargar modelo</string>
+    <string name="settings_model_downloading">Descargando %1$s (%2$d%%)</string>
+    <string name="settings_model_verifying">Verificando SHA-256 de %1$s...</string>
+    <string name="settings_model_ready">Estado: instalado y verificado (%1$.1f MB en almacenamiento interno).</string>
+    <string name="settings_model_delete">Eliminar modelo</string>
+    <string name="settings_model_error">Error: %1$s</string>
+    <string name="settings_model_retry">Reintentar descarga</string>
+    <string name="settings_prefer_ai_title">Usar motor de IA cuando esté disponible</string>
+    <string name="settings_prefer_ai_desc">Si se desactiva, se usa siempre el separador estéreo Mid/Side.</string>
+    <string name="settings_buffer_title">Búfer en RAM predeterminado</string>
+    <string name="settings_library_title">Carpetas y biblioteca</string>
+    <string name="settings_no_folders">Ninguna carpeta seleccionada.</string>
+    <string name="settings_min_duration">Duración mínima de pista</string>
+
+    <!-- Metadatos y servicio -->
+    <string name="metadata_untitled">Sin título</string>
+    <string name="metadata_unknown_artist">Artista desconocido</string>
+    <string name="metadata_unknown_album">Álbum desconocido</string>
+    <string name="metadata_root_folder">Raíz</string>
+    <string name="service_no_active_track">Sin pista activa</string>
+    <string name="service_ready_to_play">Listo para reproducir</string>
+
+    <!-- Errores de descarga del modelo -->
+    <string name="model_error_generic">Error al descargar el modelo</string>
+    <string name="model_error_https_only">Solo se permiten descargas HTTPS</string>
+    <string name="model_error_host_blocked">Servidor no permitido: %1$s</string>
+    <string name="model_error_http">HTTP %1$d al descargar %2$s</string>
+    <string name="model_error_incomplete">Archivo incompleto: %1$s</string>
+    <string name="model_error_sha256">Verificación SHA-256 fallida para %1$s</string>
+</resources>

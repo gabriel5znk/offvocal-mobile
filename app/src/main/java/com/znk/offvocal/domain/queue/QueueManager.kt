@@ -101,7 +101,7 @@ class QueueManager(private val queueDao: QueueDao) {
         }
     }
 
-    suspend fun ensureDefaultQueue(): QueueEntity {
+    suspend fun ensureDefaultQueue(defaultName: String = "Main queue"): QueueEntity {
         val active = queueDao.getActiveQueue()
         if (active != null) return active
         val existing = queueDao.getAllQueues().firstOrNull()
@@ -110,13 +110,17 @@ class QueueManager(private val queueDao: QueueDao) {
             return existing.copy(isActive = true)
         }
         val id = queueDao.insertQueue(
-            QueueEntity(name = "Cola principal", isActive = true)
+            QueueEntity(name = defaultName, isActive = true)
         )
         return queueDao.getQueue(id)!!
     }
 
-    suspend fun createQueue(name: String, makeActive: Boolean = false): Long {
-        val trimmed = name.trim().ifEmpty { "Nueva cola" }
+    suspend fun createQueue(
+        name: String,
+        makeActive: Boolean = false,
+        defaultName: String = "New queue"
+    ): Long {
+        val trimmed = name.trim().ifEmpty { defaultName }
         val id = queueDao.insertQueue(QueueEntity(name = trimmed, isActive = false))
         if (makeActive) {
             queueDao.setActiveQueue(id)

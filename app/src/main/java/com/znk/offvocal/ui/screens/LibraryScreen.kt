@@ -73,10 +73,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.znk.offvocal.R
 import com.znk.offvocal.domain.model.AlbumGroup
 import com.znk.offvocal.domain.model.ArtistGroup
 import com.znk.offvocal.domain.model.FolderGroup
@@ -91,6 +94,7 @@ import com.znk.offvocal.ui.components.SimpleChoiceDialog
 import com.znk.offvocal.ui.components.TrackInfoDialog
 import com.znk.offvocal.ui.components.TrackRow
 import com.znk.offvocal.ui.components.formatTotalDuration
+import com.znk.offvocal.ui.localizedLabel
 
 @Composable
 fun LibraryScreen(
@@ -164,12 +168,12 @@ fun LibraryScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = { onSearchOpenChange(false) }) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Cerrar búsqueda")
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.library_close_search))
                 }
                 TextField(
                     value = searchQuery,
                     onValueChange = onSearchChange,
-                    placeholder = { Text("Buscar por título, álbum, artista") },
+                    placeholder = { Text(stringResource(R.string.library_search_placeholder)) },
                     singleLine = true,
                     colors = TextFieldDefaults.colors(
                         focusedContainerColor = Color.Transparent,
@@ -180,7 +184,7 @@ fun LibraryScreen(
                     trailingIcon = {
                         if (searchQuery.isNotEmpty()) {
                             IconButton(onClick = { onSearchChange("") }) {
-                                Icon(Icons.Rounded.Close, contentDescription = "Limpiar búsqueda")
+                                Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.library_clear_search))
                             }
                         }
                     },
@@ -189,13 +193,14 @@ fun LibraryScreen(
             }
             if (searchQuery.isNotEmpty()) {
                 Text(
-                    text = "${tracks.size} resultado(s) para \"$searchQuery\"",
+                    text = pluralStringResource(R.plurals.search_results_count, tracks.size, tracks.size, searchQuery),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
                 )
             }
         } else {
+            val defaultFolderTitle = stringResource(R.string.library_folder_default_title)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -208,7 +213,7 @@ fun LibraryScreen(
                         drillTracks = emptyList()
                         drillFilter = ""
                     }) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Volver")
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
@@ -218,40 +223,41 @@ fun LibraryScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                         val dur = remember(drillTracks) { drillTracks.sumOf { it.durationMs } }
+                        val songCountLabel = pluralStringResource(R.plurals.song_count, drillTracks.size, drillTracks.size)
                         Text(
-                            text = "${drillTracks.size} canciones  ·  ${formatTotalDuration(dur)}",
+                            text = "$songCountLabel  ·  ${formatTotalDuration(dur)}",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    IconButton(onClick = { actionGroup = (drillTitle ?: "Carpeta") to drillTracks }) {
-                        Icon(Icons.Rounded.MoreHoriz, contentDescription = "Opciones de carpeta")
+                    IconButton(onClick = { actionGroup = (drillTitle ?: defaultFolderTitle) to drillTracks }) {
+                        Icon(Icons.Rounded.MoreHoriz, contentDescription = stringResource(R.string.library_folder_options))
                     }
                 } else {
                     Text(
-                        text = "Biblioteca",
+                        text = stringResource(R.string.library_title),
                         style = MaterialTheme.typography.headlineSmall,
                         modifier = Modifier.weight(1f)
                     )
                     if (hasPermission && selectedFolderPaths.isNotEmpty()) {
                         IconButton(onClick = { showSortDialog = true }) {
-                            Icon(Icons.AutoMirrored.Rounded.Sort, contentDescription = "Ordenar")
+                            Icon(Icons.AutoMirrored.Rounded.Sort, contentDescription = stringResource(R.string.action_sort))
                         }
                     }
                     if (hasPermission) {
                         IconButton(onClick = { showFolderPicker = true }) {
                             Icon(
                                 imageVector = Icons.Rounded.CreateNewFolder,
-                                contentDescription = "Elegir carpetas de música",
+                                contentDescription = stringResource(R.string.library_choose_music_folders),
                                 tint = if (selectedFolderPaths.isNotEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
                     IconButton(onClick = { onSearchOpenChange(true) }) {
-                        Icon(Icons.Rounded.Search, contentDescription = "Buscar")
+                        Icon(Icons.Rounded.Search, contentDescription = stringResource(R.string.action_search))
                     }
                     IconButton(onClick = onRefresh) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = "Recargar biblioteca")
+                        Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.action_refresh_library))
                     }
                 }
             }
@@ -268,18 +274,18 @@ fun LibraryScreen(
                     horizontalAlignment = Alignment.Start
                 ) {
                     Text(
-                        text = "Acceso a tu música local",
+                        text = stringResource(R.string.library_permission_title),
                         style = MaterialTheme.typography.titleLarge
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Concede permiso de lectura de audio para elegir tus carpetas de música sin copiar ni duplicar archivos.",
+                        text = stringResource(R.string.library_permission_desc),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(20.dp))
                     Button(onClick = onRequestPermission, shape = MaterialTheme.shapes.medium) {
-                        Text("Permitir acceso")
+                        Text(stringResource(R.string.library_permission_allow))
                     }
                 }
             }
@@ -293,12 +299,12 @@ fun LibraryScreen(
                     horizontalAlignment = Alignment.Start
                 ) {
                     Text(
-                        text = "Elige tu carpeta de música",
+                        text = stringResource(R.string.library_empty_folder_title),
                         style = MaterialTheme.typography.titleLarge
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Se abrirá el selector de carpetas del sistema para que elijas un directorio ordenado. Se incluirán automáticamente todas las canciones y subcarpetas con MP3 dentro de esa carpeta.",
+                        text = stringResource(R.string.library_empty_folder_desc),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -307,7 +313,7 @@ fun LibraryScreen(
                         onClick = onPickSystemFolder,
                         shape = MaterialTheme.shapes.medium
                     ) {
-                        Text("Seleccionar carpeta del dispositivo")
+                        Text(stringResource(R.string.library_select_device_folder))
                     }
                 }
             }
@@ -335,7 +341,7 @@ fun LibraryScreen(
                     OutlinedTextField(
                         value = drillFilter,
                         onValueChange = { drillFilter = it },
-                        placeholder = { Text("Buscar en esta lista...") },
+                        placeholder = { Text(stringResource(R.string.library_search_in_list)) },
                         singleLine = true,
                         leadingIcon = {
                             Icon(
@@ -347,7 +353,7 @@ fun LibraryScreen(
                         trailingIcon = {
                             if (drillFilter.isNotEmpty()) {
                                 IconButton(onClick = { drillFilter = "" }) {
-                                    Icon(Icons.Rounded.Close, contentDescription = "Limpiar")
+                                    Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_clear))
                                 }
                             }
                         },
@@ -367,7 +373,7 @@ fun LibraryScreen(
             searchVisible && searchQuery.isEmpty() -> {
                 Column(modifier = Modifier.fillMaxSize()) {
                     if (searchHistory.isEmpty()) {
-                        EmptyLibraryState("Escribe el título de una canción, artista, álbum o carpeta.")
+                        EmptyLibraryState(stringResource(R.string.library_search_empty_hint))
                     } else {
                         LazyColumn(modifier = Modifier.weight(1f)) {
                             items(searchHistory, key = { it }) { pastQuery ->
@@ -407,7 +413,7 @@ fun LibraryScreen(
                                 onClick = onClearSearchHistory,
                                 shape = MaterialTheme.shapes.small
                             ) {
-                                Text("LIMPIAR EL HISTORIAL DE BÚSQUEDA")
+                                Text(stringResource(R.string.library_clear_search_history))
                             }
                         }
                     }
@@ -426,7 +432,7 @@ fun LibraryScreen(
                             onClick = { onTabChange(tab) },
                             text = {
                                 Text(
-                                    text = tab.label,
+                                    text = stringResource(tab.labelRes),
                                     style = MaterialTheme.typography.labelLarge,
                                     maxLines = 1
                                 )
@@ -445,14 +451,18 @@ fun LibraryScreen(
                     )
                     LibraryTab.FOLDERS -> {
                         if (folders.isEmpty()) {
-                            EmptyLibraryState("No hay carpetas seleccionadas con audio.")
+                            EmptyLibraryState(stringResource(R.string.library_empty_folders))
                         } else {
                             val totalDurationMs = remember(tracks) { tracks.sumOf { it.durationMs } }
-                            val rootSummary = remember(selectedFolderPaths) {
+                            val internalStorageLabel = stringResource(R.string.library_internal_storage)
+                            val allFoldersTitle = stringResource(R.string.library_all_folders_title)
+                            val rootSummary = remember(selectedFolderPaths, internalStorageLabel) {
                                 selectedFolderPaths.firstOrNull()
-                                    ?.replace("/storage/emulated/0", "Almacenamiento interno")
+                                    ?.replace("/storage/emulated/0", internalStorageLabel)
                                     ?.replace("/", " > ") ?: ""
                             }
+                            val foldersCountLabel = pluralStringResource(R.plurals.folder_count, folders.size, folders.size)
+                            val tracksCountLabel = pluralStringResource(R.plurals.song_count, tracks.size, tracks.size)
                             Column(modifier = Modifier.fillMaxSize()) {
                                 Row(
                                     modifier = Modifier
@@ -472,15 +482,20 @@ fun LibraryScreen(
                                             Spacer(modifier = Modifier.height(2.dp))
                                         }
                                         Text(
-                                            text = "${folders.size} carpetas, ${tracks.size} canciones  ·  ${formatTotalDuration(totalDurationMs)}",
+                                            text = stringResource(
+                                                R.string.library_folders_summary,
+                                                foldersCountLabel,
+                                                tracksCountLabel,
+                                                formatTotalDuration(totalDurationMs)
+                                            ),
                                             style = MaterialTheme.typography.bodyMedium,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
-                                    IconButton(onClick = { actionGroup = "Todas las carpetas" to tracks }) {
+                                    IconButton(onClick = { actionGroup = allFoldersTitle to tracks }) {
                                         Icon(
                                             imageVector = Icons.Rounded.MoreHoriz,
-                                            contentDescription = "Opciones de todas las carpetas"
+                                            contentDescription = stringResource(R.string.library_all_folders_options)
                                         )
                                     }
                                 }
@@ -512,7 +527,7 @@ fun LibraryScreen(
                     }
                     LibraryTab.ALBUMS -> {
                         if (albums.isEmpty()) {
-                            EmptyLibraryState("No se encontraron álbumes.")
+                            EmptyLibraryState(stringResource(R.string.library_empty_albums))
                         } else {
                             LazyVerticalGrid(
                                 state = albumsGridState,
@@ -537,14 +552,14 @@ fun LibraryScreen(
                     }
                     LibraryTab.ARTISTS -> {
                         if (artists.isEmpty()) {
-                            EmptyLibraryState("No se encontraron artistas.")
+                            EmptyLibraryState(stringResource(R.string.library_empty_artists))
                         } else {
                             Box(modifier = Modifier.fillMaxSize()) {
                                 LazyColumn(state = artistsListState, modifier = Modifier.fillMaxSize()) {
                                     items(artists, key = { it.name }, contentType = { "artist" }) { artist ->
                                         GroupRow(
                                             title = artist.name,
-                                            subtitle = "${artist.tracks.size} canciones",
+                                            subtitle = pluralStringResource(R.plurals.song_count, artist.tracks.size, artist.tracks.size),
                                             icon = {
                                                 Icon(
                                                     Icons.Rounded.Person,
@@ -589,26 +604,26 @@ fun LibraryScreen(
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    IconActionRow(Icons.Rounded.SkipNext, "Reproducir después de canción actual") {
+                    IconActionRow(Icons.Rounded.SkipNext, stringResource(R.string.library_play_next)) {
                         actionTrack = null
                         onPlayNext(selected)
                     }
-                    IconActionRow(Icons.AutoMirrored.Rounded.QueueMusic, "Agregar a una cola...") {
+                    IconActionRow(Icons.AutoMirrored.Rounded.QueueMusic, stringResource(R.string.library_add_to_queue_ellipsis)) {
                         actionTrack = null
                         queuePickerTracks = listOf(selected)
                     }
-                    IconActionRow(Icons.AutoMirrored.Rounded.PlaylistAdd, "Agregar a lista de reproducción...") {
+                    IconActionRow(Icons.AutoMirrored.Rounded.PlaylistAdd, stringResource(R.string.library_add_to_playlist_ellipsis)) {
                         actionTrack = null
                         playlistPickerTracks = listOf(selected)
                     }
-                    IconActionRow(Icons.Rounded.Info, "Información de la canción") {
+                    IconActionRow(Icons.Rounded.Info, stringResource(R.string.track_info_title)) {
                         actionTrack = null
                         infoTrack = selected
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { actionTrack = null }) { Text("Cerrar") }
+                TextButton(onClick = { actionTrack = null }) { Text(stringResource(R.string.action_close)) }
             }
         )
     }
@@ -631,7 +646,7 @@ fun LibraryScreen(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "Opciones para ${groupTracks.size} canciones",
+                        text = pluralStringResource(R.plurals.group_options_subtitle, groupTracks.size, groupTracks.size),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -639,11 +654,11 @@ fun LibraryScreen(
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    IconActionRow(Icons.Rounded.Shuffle, "Poner en aleatorio y reproducir") {
+                    IconActionRow(Icons.Rounded.Shuffle, stringResource(R.string.library_shuffle_and_play)) {
                         actionGroup = null
                         onPlayListShuffled(groupTracks)
                     }
-                    IconActionRow(Icons.Rounded.PlayArrow, "Reproducir") {
+                    IconActionRow(Icons.Rounded.PlayArrow, stringResource(R.string.action_play)) {
                         actionGroup = null
                         onPlayList(groupTracks, 0)
                     }
@@ -651,22 +666,22 @@ fun LibraryScreen(
                         modifier = Modifier.padding(vertical = 4.dp),
                         color = MaterialTheme.colorScheme.outlineVariant
                     )
-                    IconActionRow(Icons.Rounded.SkipNext, "Reproducir después de canción actual") {
+                    IconActionRow(Icons.Rounded.SkipNext, stringResource(R.string.library_play_next)) {
                         actionGroup = null
                         onPlayNextList(groupTracks)
                     }
-                    IconActionRow(Icons.AutoMirrored.Rounded.QueueMusic, "Agregar a una cola...") {
+                    IconActionRow(Icons.AutoMirrored.Rounded.QueueMusic, stringResource(R.string.library_add_to_queue_ellipsis)) {
                         actionGroup = null
                         queuePickerTracks = groupTracks
                     }
-                    IconActionRow(Icons.AutoMirrored.Rounded.PlaylistAdd, "Agregar a listas de reproducción...") {
+                    IconActionRow(Icons.AutoMirrored.Rounded.PlaylistAdd, stringResource(R.string.library_add_to_playlists_ellipsis)) {
                         actionGroup = null
                         playlistPickerTracks = groupTracks
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { actionGroup = null }) { Text("Cerrar") }
+                TextButton(onClick = { actionGroup = null }) { Text(stringResource(R.string.action_close)) }
             }
         )
     }
@@ -674,7 +689,7 @@ fun LibraryScreen(
     if (showSortDialog) {
         AlertDialog(
             onDismissRequest = { showSortDialog = false },
-            title = { Text("Ordenar canciones") },
+            title = { Text(stringResource(R.string.library_sort_title)) },
             text = {
                 Column {
                     TrackSortOrder.entries.forEach { option ->
@@ -696,22 +711,22 @@ fun LibraryScreen(
                                 }
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text(text = option.label, style = MaterialTheme.typography.bodyLarge)
+                            Text(text = option.localizedLabel(), style = MaterialTheme.typography.bodyLarge)
                         }
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showSortDialog = false }) { Text("Cerrar") }
+                TextButton(onClick = { showSortDialog = false }) { Text(stringResource(R.string.action_close)) }
             }
         )
     }
 
     queuePickerTracks?.let { targets ->
         SimpleChoiceDialog(
-            title = "Agregar a una cola",
+            title = stringResource(R.string.library_add_to_queue_title),
             options = queues.map { it.id to "${it.name} (${it.trackCount})" },
-            emptyMessage = "No hay colas disponibles.",
+            emptyMessage = stringResource(R.string.library_no_queues_available),
             onDismiss = { queuePickerTracks = null },
             onSelect = { qId ->
                 queuePickerTracks = null
@@ -722,9 +737,9 @@ fun LibraryScreen(
 
     playlistPickerTracks?.let { targets ->
         SimpleChoiceDialog(
-            title = "Agregar a playlist",
+            title = stringResource(R.string.library_add_to_playlist_title),
             options = playlists.map { it.id to "${it.name} (${it.trackCount})" },
-            emptyMessage = "Crea primero una playlist en la pestaña Listas.",
+            emptyMessage = stringResource(R.string.library_create_playlist_first),
             onDismiss = { playlistPickerTracks = null },
             onSelect = { pId ->
                 playlistPickerTracks = null
@@ -776,7 +791,7 @@ private fun FolderItemRow(
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = "${folder.tracks.size} canciones",
+                text = pluralStringResource(R.plurals.song_count, folder.tracks.size, folder.tracks.size),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -784,7 +799,7 @@ private fun FolderItemRow(
         IconButton(onClick = onMoreClick) {
             Icon(
                 imageVector = Icons.Rounded.MoreHoriz,
-                contentDescription = "Opciones de carpeta",
+                contentDescription = stringResource(R.string.library_folder_options),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -842,7 +857,7 @@ private fun AlbumGridTile(
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = "${album.tracks.size} canciones",
+                text = pluralStringResource(R.plurals.song_count, album.tracks.size, album.tracks.size),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -885,7 +900,7 @@ private fun TrackListContent(
     onMoreClick: (Track) -> Unit
 ) {
     if (tracks.isEmpty()) {
-        EmptyLibraryState("No hay canciones en las carpetas seleccionadas que coincidan con el filtro.")
+        EmptyLibraryState(stringResource(R.string.library_empty_tracks))
         return
     }
     Box(modifier = Modifier.fillMaxSize()) {
@@ -952,7 +967,7 @@ private fun GroupRow(
             IconButton(onClick = onMoreClick) {
                 Icon(
                     imageVector = Icons.Rounded.MoreHoriz,
-                    contentDescription = "Opciones",
+                    contentDescription = stringResource(R.string.action_options),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }

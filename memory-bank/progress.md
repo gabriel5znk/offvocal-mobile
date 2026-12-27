@@ -17,10 +17,16 @@
 - [x] **Pulido UX y rendimiento #3:** Aislamiento de recomposición (`positionMs` solo en `MiniPlayerBar`/`PlayerOverlay`), downsampling en Coil, `FastScrollbar` con burbuja flotante, preservación exacta de scroll y búsqueda con `BackHandler`, orden real aleatorio en Cola y rediseño de `QueueScreen` estilo Musicolet.
 - [x] **Pulido visual estilo Musicolet #4:** Paleta OLED `#0A0B0D`, `CompactBottomBar` con indicador superior, `PlayerScreen` con portada grande y `-10s`/`+10s`, cuadrícula de 3 columnas en Álbumes, menú de acciones por carpeta (aleatorio y reproducir, reproducir siguiente, encolar), listas inteligentes en Playlists e historial de búsqueda persistente.
 - [x] **Corrección y utilidades Musicolet #5:** Solucionados diálogos bloqueados por `return` temprano en `LibraryScreen`, diálogo real de Información de la canción (`TrackInfoDialog` + `TrackAudioInfo`), duración fija sin corte en `TrackRow`, ordenación de biblioteca (`TrackSortOrder`), buscador dentro de carpetas/álbumes y menú `...` + Temporizador de apagado en `PlayerScreen`.
+- [x] **Release `v0.1.0` y GitHub Pages automatizado:** `changelog/v0.1.0.md` cerrado, `app-release.apk` (`83M`) compilado y publicado en GitHub Releases (`v0.1.0`, asset verificado con HTTP 302 en `releases/latest/download/app-release.apk`), `.github/workflows/pages.yml` + `docs/app.js` configurados para descarga directa actualizada automáticamente en cada release y skill `gestion-de-releases` instalada en `.agents/skills/`.
+- [x] **Documentación pública:** `README.md`, `.gitignore` y sitio de portafolio en `docs/` (`index.html`, `styles.css`, `app.js`, `DESIGN.md`, `.nojekyll`) publicados en GitHub (`https://gabriel5znk.github.io/offvocal-mobile/`).
 
-## Pendiente por probar / mejorar
-- [ ] Validar las correcciones #5 en el dispositivo físico.
-- [ ] Evaluar compilación `assembleRelease` firmada o mejoras opcionales futuras (letras `.lrc`, drag-and-drop en cola).
+- [x] **Firma de release propia:** Keystore PKCS12 generado en `/home/zinko/keystores/offvocal-release.jks` (`CN=gabriel5znk`, alias `offvocal`), `keystore.properties` local (ignorado por Git, `chmod 600`), `keystore.properties.example` y `app/build.gradle.kts` actualizados con soporte para variables de entorno; `app-release.apk` verificado con `apksigner`.
+- [x] **Internacionalización inglés/español (app + web):** `values/strings.xml` (EN predeterminado) y `values-es/strings.xml` (ES) con 211 cadenas y 6 plurales, `AppLanguage` + `LocaleHelper` + selector en `SettingsScreen`, localización de servicio/notificaciones y `PlaybackController`, `LocaleHelperTest` y conmutador accesible `EN`/`ES` en `docs/` con detección del idioma del sistema y respaldo a inglés.
+
+- [x] **Release `v0.2.0`:** `versionCode = 2`, `versionName = "0.2.0"`, `changelog/v0.2.0.md` cerrado, `app-release.apk` firmado con `CN=gabriel5znk` y publicado en GitHub Releases.
+
+## Pendiente para futuros ciclos
+- [ ] Mejoras opcionales futuras: letras locales `.lrc`, drag-and-drop en cola, o migración de DSP a C++ (NDK/Oboe) si se requiere.
 
 ## Problemas conocidos / Riesgos a vigilar
 - **Rendimiento CPU / GC en tiempo real:** si en Kotlin puro hay cortes o presión del recolector de basura al correr `Spleeter` + STFT en dispositivos de gama media, considerar migrar el loop de DSP y el ring buffer a C++ (NDK/JNI + Oboe).

@@ -1,62 +1,68 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <meta name="description" content="OffVocal Mobile: reproductor de música local para Android con separación vocal en tiempo semi-real 100% en el dispositivo, sin caché de stems en disco.">
-  <title>OffVocal Mobile — Reproductor local y separación vocal</title>
+  <meta id="meta-description" name="description" content="OffVocal Mobile: local Android music player with 100% on-device semi-real-time vocal separation and zero stem disk caching.">
+  <title>OffVocal Mobile — Local music player and vocal separation</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Antonio:wght@600;700&family=Cormorant+SC:wght@500;600&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  <a class="skip-link" href="#contenido" data-i18n="skipLink">Skip to content</a>
 
   <header class="site-header">
-    <nav class="pill-nav" aria-label="Navegación principal">
-      <a class="nav-pill nav-pill--active" href="#inicio">OffVocal</a>
-      <a class="nav-pill" href="#arquitectura">Motor</a>
-      <a class="nav-pill" href="#funciones">Funciones</a>
-      <a class="nav-pill" href="https://github.com/gabriel5znk/offvocal-mobile" target="_blank" rel="noopener">GitHub</a>
-    </nav>
+    <div class="header-bar">
+      <nav class="pill-nav" aria-label="Primary" data-i18n-aria="navLabel">
+        <a class="nav-pill nav-pill--active" href="#inicio">OffVocal</a>
+        <a class="nav-pill" href="#arquitectura" data-i18n="navEngine">Engine</a>
+        <a class="nav-pill" href="#funciones" data-i18n="navFeatures">Features</a>
+        <a class="nav-pill" href="https://github.com/gabriel5znk/offvocal-mobile" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+      <div class="lang-switch" role="group" aria-label="Language" data-i18n-aria="langGroupLabel">
+        <button type="button" class="lang-btn" data-lang-option="en" lang="en" aria-pressed="true" aria-label="EN — English">EN</button>
+        <button type="button" class="lang-btn" data-lang-option="es" lang="es" aria-pressed="false" aria-label="ES — Español">ES</button>
+      </div>
+    </div>
   </header>
 
   <main id="contenido">
     <!-- Silence + architectural display wordmark on Obsidian Void -->
     <section id="inicio" class="wordmark-section">
-      <p class="editorial-caption caption-on-dark">Android · Kotlin · Jetpack Compose · On-Device ONNX</p>
+      <p class="editorial-caption caption-on-dark" data-i18n="heroCaption">Android · Kotlin · Jetpack Compose · On-Device ONNX</p>
       <h1 class="display-wordmark">OFFVOCAL</h1>
       <div class="wordmark-meta">
-        <p class="lead-copy">
-          Reproductor de música local para Android inspirado en el flujo de trabajo de Musicolet.
-          Separa voz e instrumental en tiempo semi-real dentro de la memoria RAM, sin subir audio a
-          servidores y sin duplicar archivos en disco.
+        <p class="lead-copy" data-i18n="leadCopy">
+          Local music player for Android inspired by the Musicolet workflow.
+          Separates vocals and accompaniment in semi-real time inside RAM, without uploading audio to
+          servers or duplicating files on disk.
         </p>
         <div class="action-row">
-          <a id="apk-download-btn" class="action-pill action-pill--solid" href="https://github.com/gabriel5znk/offvocal-mobile/releases/latest/download/app-release.apk" download="app-release.apk">Descargar APK</a>
-          <a class="action-pill" href="https://github.com/gabriel5znk/offvocal-mobile" target="_blank" rel="noopener">Ver código fuente</a>
+          <a id="apk-download-btn" class="action-pill action-pill--solid" href="https://github.com/gabriel5znk/offvocal-mobile/releases/latest/download/app-release.apk" download="app-release.apk">Download APK</a>
+          <a class="action-pill" href="https://github.com/gabriel5znk/offvocal-mobile" target="_blank" rel="noopener" data-i18n="viewSource">View source code</a>
         </div>
       </div>
     </section>
 
     <!-- Full-bleed Alarm Red detonation block #1 -->
     <section class="detonation-block" aria-labelledby="detonacion-audio">
-      <p class="editorial-caption caption-on-red">Procesamiento local · Cero caché de stems en disco</p>
-      <h2 id="detonacion-audio" class="display-detonation">ZERO DISK.<br>SEMI-REAL.</h2>
+      <p class="editorial-caption caption-on-red" data-i18n="red1Caption">On-device processing · Zero stem disk caching</p>
+      <h2 id="detonacion-audio" class="display-detonation" data-i18n-html="red1Heading">ZERO DISK.<br>SEMI-REAL.</h2>
       <div class="detonation-specs">
         <div class="spec-item">
           <span class="spec-value">~38 MB</span>
-          <span class="spec-label">Modelo Spleeter 2-stems FP16 verificado con SHA-256</span>
+          <span class="spec-label" data-i18n="specModelLabel">Spleeter 2-stems FP16 model verified with SHA-256</span>
         </div>
         <div class="spec-item">
           <span class="spec-value">8 s / RAM</span>
-          <span class="spec-label">Ring buffer circular con lectura adelantada local</span>
+          <span class="spec-label" data-i18n="specBufferLabel">Circular ring buffer with local read-ahead</span>
         </div>
         <div class="spec-item">
           <span class="spec-value">±12 st</span>
-          <span class="spec-label">Transposición de tono sin alterar la velocidad</span>
+          <span class="spec-label" data-i18n="specPitchLabel">Pitch transposition without altering tempo</span>
         </div>
       </div>
     </section>
@@ -64,48 +70,46 @@
     <!-- Silence + editorial rows (0px flat hairline-divided, zero card chrome) -->
     <section id="funciones" class="editorial-band">
       <div class="band-header">
-        <p class="editorial-caption caption-on-dark">Interfaz y biblioteca</p>
-        <h2 class="subheading">Diseñado para escuchar MP3 locales sin fricción</h2>
+        <p class="editorial-caption caption-on-dark" data-i18n="featuresCaption">Interface and library</p>
+        <h2 class="subheading" data-i18n="featuresHeading">Built to play local MP3 files without friction</h2>
       </div>
 
       <div class="feature-rows">
         <article class="feature-row">
           <div class="feature-index">01</div>
-          <h3 class="feature-title">Carpetas del sistema con subcarpetas</h3>
-          <p class="feature-desc">
-            Selección nativa mediante <code>OpenDocumentTree</code>. Al elegir un directorio ordenado
-            se indexan automáticamente todas sus subcarpetas con audio, dejando fuera notas de voz
-            y sonidos del sistema.
+          <h3 class="feature-title" data-i18n="feat1Title">System folders with subfolders</h3>
+          <p class="feature-desc" data-i18n-html="feat1Desc">
+            Native directory selection through <code>OpenDocumentTree</code>. Picking an organized folder
+            automatically indexes all of its audio subfolders while keeping voice notes and system sounds out.
           </p>
         </article>
 
         <article class="feature-row">
           <div class="feature-index">02</div>
-          <h3 class="feature-title">Múltiples colas independientes</h3>
-          <p class="feature-desc">
-            Persistencia en Room para mantener varias colas en paralelo. Cada cola recuerda su pista
-            actual, posición exacta, modo de repetición y permutación aleatoria Fisher-Yates sin
-            repeticiones prematuras.
+          <h3 class="feature-title" data-i18n="feat2Title">Multiple independent queues</h3>
+          <p class="feature-desc" data-i18n="feat2Desc">
+            Room persistence to keep several queues running in parallel. Each queue remembers its current
+            track, exact playback position, repeat mode, and Fisher-Yates shuffle order with no premature repeats.
           </p>
         </article>
 
         <article class="feature-row">
           <div class="feature-index">03</div>
-          <h3 class="feature-title">Scroll fluido y navegación rápida</h3>
-          <p class="feature-desc">
-            Recomposiciones aisladas para que la posición de reproducción no afecte a las listas.
-            Incluye <code>FastScrollbar</code> arrastrable con burbuja de letra o índice, búsqueda con
-            historial persistente y preservación exacta de scroll al volver del reproductor.
+          <h3 class="feature-title" data-i18n="feat3Title">Smooth scrolling and fast navigation</h3>
+          <p class="feature-desc" data-i18n="feat3Desc">
+            Isolated recompositions so playback progress ticks never slow down library lists. Includes a
+            draggable fast scrollbar with letter or index bubble, persistent search history, and exact
+            scroll preservation when returning from the player.
           </p>
         </article>
 
         <article class="feature-row">
           <div class="feature-index">04</div>
-          <h3 class="feature-title">Utilidades prácticas de reproducción</h3>
-          <p class="feature-desc">
-            Cuadrícula de álbumes de 3 columnas, listas inteligentes (<em>Todas las canciones</em> y
-            <em>Agregadas recientemente</em>), ordenación configurable, información técnica de pista
-            vía <code>MediaExtractor</code> y temporizador de apagado por minutos o fin de pista.
+          <h3 class="feature-title" data-i18n="feat4Title">Practical playback utilities</h3>
+          <p class="feature-desc" data-i18n-html="feat4Desc">
+            3-column album grid, smart playlists (<em>All songs</em> and <em>Recently added</em>),
+            configurable sorting, technical track inspection via <code>MediaExtractor</code>, and a sleep
+            timer by minutes or end of track.
           </p>
         </article>
       </div>
@@ -113,24 +117,24 @@
 
     <!-- Full-bleed Alarm Red detonation block #2 -->
     <section id="arquitectura" class="detonation-block">
-      <p class="editorial-caption caption-on-red">Pipeline DSP + ONNX Runtime</p>
-      <h2 class="display-detonation">44.1 KHZ<br>ON DEVICE.</h2>
-      <div class="pipeline-strip" role="list" aria-label="Etapas del pipeline de audio">
+      <p class="editorial-caption caption-on-red" data-i18n="red2Caption">DSP Pipeline + ONNX Runtime</p>
+      <h2 class="display-detonation" data-i18n-html="red2Heading">44.1 KHZ<br>ON DEVICE.</h2>
+      <div class="pipeline-strip" role="list" aria-label="Audio processing stages" data-i18n-aria="pipelineAria">
         <div class="pipeline-step" role="listitem">
           <span class="pipeline-num">A</span>
-          <span class="pipeline-text">MediaExtractor + MediaCodec</span>
+          <span class="pipeline-text" data-i18n="pipeA">MediaExtractor + MediaCodec</span>
         </div>
         <div class="pipeline-step" role="listitem">
           <span class="pipeline-num">B</span>
-          <span class="pipeline-text">STFT continuo (4096 / 1024)</span>
+          <span class="pipeline-text" data-i18n="pipeB">Continuous STFT (4096 / 1024)</span>
         </div>
         <div class="pipeline-step" role="listitem">
           <span class="pipeline-num">C</span>
-          <span class="pipeline-text">Spleeter FP16 o Fallback Mid/Side</span>
+          <span class="pipeline-text" data-i18n="pipeC">Spleeter FP16 or Mid/Side fallback</span>
         </div>
         <div class="pipeline-step" role="listitem">
           <span class="pipeline-num">D</span>
-          <span class="pipeline-text">StemRingBuffer + Soft-Limiter</span>
+          <span class="pipeline-text" data-i18n="pipeD">StemRingBuffer + soft limiter</span>
         </div>
       </div>
     </section>
@@ -138,34 +142,34 @@
     <!-- Technical breakdown on Obsidian Void -->
     <section class="editorial-band">
       <div class="band-header">
-        <p class="editorial-caption caption-on-dark">Separación vocal adaptativa</p>
-        <h2 class="subheading">Control de karaoke en vivo y respaldo automático por RTF</h2>
+        <p class="editorial-caption caption-on-dark" data-i18n="techCaption">Adaptive vocal separation</p>
+        <h2 class="subheading" data-i18n="techHeading">Live karaoke controls and automatic RTF fallback</h2>
       </div>
 
       <dl class="tech-ledger">
         <div class="ledger-row">
-          <dt>Entrada neuronal</dt>
-          <dd>Tensor 4D <code>[2, 1, 512, 1024]</code> sobre <code>onnxruntime-android</code> con ring buffer complejo pre-inicializado y lectura directa de <code>FloatBuffer</code>.</dd>
+          <dt data-i18n="ledger1Term">Neural input</dt>
+          <dd data-i18n-html="ledger1Desc">4D tensor <code>[2, 1, 512, 1024]</code> on <code>onnxruntime-android</code> with a pre-initialized complex ring buffer and direct <code>FloatBuffer</code> reads.</dd>
         </div>
         <div class="ledger-row">
-          <dt>Máscara espectral</dt>
-          <dd>Wiener suave (<code>beta = 1.25</code>), crossfade de 2 frames entre inferencias, preservación de sub-graves (65–95 Hz) y extensión de platillos estéreo sobre 11 kHz.</dd>
+          <dt data-i18n="ledger2Term">Spectral mask</dt>
+          <dd data-i18n-html="ledger2Desc">Soft Wiener mask (<code>beta = 1.25</code>), 2-frame crossfade between inferences, sub-bass preservation (65–95 Hz), and stereo cymbal extension above 11 kHz.</dd>
         </div>
         <div class="ledger-row">
-          <dt>Presets RTF</dt>
-          <dd>Auto-selección de buffer en RAM (<code>1.0 s</code>, <code>1.8 s</code>, <code>3.0 s</code>, <code>4.5 s</code>) tras warm-up. Si el CPU no sostiene tiempo real, cambia a fallback estéreo Mid/Side con VAD armónico.</dd>
+          <dt data-i18n="ledger3Term">RTF presets</dt>
+          <dd data-i18n-html="ledger3Desc">Automatic RAM buffer selection (<code>1.0 s</code>, <code>1.8 s</code>, <code>3.0 s</code>, <code>4.5 s</code>) after warm-up. If the CPU cannot sustain real-time speed, it falls back to Mid/Side stereo separation with harmonic VAD.</dd>
         </div>
         <div class="ledger-row">
-          <dt>Modos de mezcla</dt>
-          <dd><em>Original</em> (bypass sin inferencia para ahorrar batería), <em>Instrumental</em> y <em>Solo voz</em> con atenuación de 0% a 100% en pasos de 5%.</dd>
+          <dt data-i18n="ledger4Term">Mix modes</dt>
+          <dd data-i18n-html="ledger4Desc"><em>Original</em> (direct bypass without inference to save battery), <em>Instrumental</em>, and <em>Vocals only</em> with attenuation from 0% to 100% in 5% steps.</dd>
         </div>
         <div class="ledger-row">
-          <dt>Stack Android</dt>
-          <dd>Kotlin 2.0, Gradle 8.10.2 (Kotlin DSL), Jetpack Compose, Material 3, Room (KSP), DataStore, Coil y <code>MediaSessionCompat</code>.</dd>
+          <dt data-i18n="ledger5Term">Android stack</dt>
+          <dd data-i18n-html="ledger5Desc">Kotlin 2.0, Gradle 8.10.2 (Kotlin DSL), Jetpack Compose, Material 3, Room (KSP), DataStore, Coil, and <code>MediaSessionCompat</code>.</dd>
         </div>
         <div class="ledger-row">
-          <dt>Requisitos</dt>
-          <dd>Android 8.0+ (API 26) · <code>compileSdk 35</code> · Permiso de lectura de audio y red únicamente para descargar el modelo bajo demanda.</dd>
+          <dt data-i18n="ledger6Term">Requirements</dt>
+          <dd data-i18n-html="ledger6Desc">Android 8.0+ (API 26) · <code>compileSdk 35</code> · Audio read permission, plus network access solely for on-demand model downloads.</dd>
         </div>
       </dl>
     </section>
@@ -173,10 +177,10 @@
 
   <footer class="site-footer">
     <div class="footer-inner">
-      <p class="editorial-caption caption-on-dark">Desarrollado por gabriel5znk · offvocal-mobile</p>
+      <p class="editorial-caption caption-on-dark" data-i18n="footerCredit">Built by gabriel5znk · offvocal-mobile</p>
       <div class="footer-links">
-        <a class="nav-pill" href="https://github.com/gabriel5znk/offvocal-mobile" target="_blank" rel="noopener">Repositorio</a>
-        <a class="nav-pill" href="https://github.com/gabriel5znk/offvocal-mobile/releases" target="_blank" rel="noopener">Releases</a>
+        <a class="nav-pill" href="https://github.com/gabriel5znk/offvocal-mobile" target="_blank" rel="noopener" data-i18n="footerRepo">Repository</a>
+        <a class="nav-pill" href="https://github.com/gabriel5znk/offvocal-mobile/releases" target="_blank" rel="noopener" data-i18n="footerReleases">Releases</a>
         <a class="nav-pill" href="https://github.com/gabriel5znk/offvocal" target="_blank" rel="noopener">OffVocal Web</a>
         <a class="nav-pill" href="DESIGN.md">DESIGN.md</a>
       </div>

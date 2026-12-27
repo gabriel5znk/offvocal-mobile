@@ -43,7 +43,7 @@ Se porta la lógica probada de [offvocal](../offvocal/memory-bank/systemPatterns
 - `SpleeterSeparatorEngine` (`spleeter_2stems` FP16):
   - `accompaniment.fp16.onnx` (SHA-256: `d14cea55793cc531a5875f5f4da08207d1c5ab9292e8e0099a104eecb014fcc0`)
   - `vocals.fp16.onnx` (SHA-256: `24cef84aedcd1fe87c0b743ef3370ad34dc1fabf6c9014d6128a75a538c7b668`)
-  - `nFft = 4096`, `hopLength = 1024`, `dimF = 1024`, `dimT = 512`, `primaryStem = instrumental`, máscara Wiener + preservación de fase y sub-graves `< 85 Hz`.
+  - Tensor de entrada 4D `[2, 1, 512, 1024]`, ring buffer complejo de 512 frames pre-inicializado, lectura directa de `FloatBuffer`, `nFft = 4096`, `hopLength = 1024`, `dimF = 1024`, `dimT = 512`, `primaryStem = instrumental`, máscara Wiener (`beta = 1.25`) con crossfade de 2 frames, preservación de sub-graves (`65–95 Hz`) y extensión >11 kHz de platillos estéreo.
 - `StereoFallbackSeparator`: Mid/Side con VAD espectral armónico con histéresis y protección percusiva (120–420 Hz y 5–12 kHz).
 - `StemMixer`: mezcla `instrumental`/`vocals` en pasos exactos de `5%` (`0%`–`100%`), modos `Instrumental`, `Vocal Focus` y `Full Mix`, con soft-limiter en `-0.2 dBFS`.
 - `StereoPitchShifter`: `-12` a `+12` semitonos sin alterar tempo (bypass directo en `0 st`).

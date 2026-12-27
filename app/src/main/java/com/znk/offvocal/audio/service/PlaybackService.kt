@@ -24,11 +24,15 @@ import androidx.media.app.NotificationCompat.MediaStyle
 import com.znk.offvocal.MainActivity
 import com.znk.offvocal.OffVocalApp
 import com.znk.offvocal.R
+import com.znk.offvocal.domain.model.AppLanguage
+import com.znk.offvocal.i18n.LocaleHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class PlaybackService : Service() {
@@ -41,6 +45,9 @@ class PlaybackService : Service() {
 
     private var lastNotifiedTrackId: Long? = null
     private var lastNotifiedPlaying: Boolean? = null
+    private var currentLanguage: AppLanguage = AppLanguage.SYSTEM
+
+    private fun localizedContext(): Context = LocaleHelper.applyLanguage(this, currentLanguage)
 
     private val noisyReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -115,7 +122,25 @@ class PlaybackService : Service() {
             ContextCompat.RECEIVER_NOT_EXPORTED
         )
 
-        val controller = (application as OffVocalApp).playbackController
+        val app = application as OffVocalApp
+        val controller = app.playbackController
+        serviceScope.launch {
+            app.preferencesRepository.preferences
+                .map { it.language }
+                .distinctUntilChanged()
+                .collectLatest { lang ->
+                    currentLanguage = lang
+                    createNotificationChannel()
+                    if (isForeground) {
+                        val state = controller.state.value
+                        val ctx = localizedContext()
+                        val title = state.currentTrack?.title ?: ctx.getString(R.string.app_name)
+                        val artist = state.currentTrack?.artist ?: ctx.getString(R.string.service_no_active_track)
+                        val nm = getSystemService(NotificationManager::class.java)
+                        nm.notify(NOTIFICATION_ID, buildNotification(title, artist, state.isPlaying))
+                    }
+                }
+        }
         serviceScope.launch {
             controller.state.collectLatest { state ->
                 val trackId = state.currentTrack?.id
@@ -127,8 +152,9 @@ class PlaybackService : Service() {
                 lastNotifiedTrackId = trackId
                 lastNotifiedPlaying = state.isPlaying
 
-                val title = state.currentTrack?.title ?: "OffVocal"
-                val artist = state.currentTrack?.artist ?: "Sin pista activa"
+                val ctx = localizedContext()
+                val title = state.currentTrack?.title ?: ctx.getString(R.string.app_name)
+                val artist = state.currentTrack?.artist ?: ctx.getString(R.string.service_no_active_track)
 
                 updateMediaSession(
                     title = title,
@@ -154,9 +180,10 @@ class PlaybackService : Service() {
         val controller = (application as OffVocalApp).playbackController
         val state = controller.state.value
         if (!isForeground) {
+            val ctx = localizedContext()
             val notification = buildNotification(
-                title = state.currentTrack?.title ?: "OffVocal",
-                artist = state.currentTrack?.artist ?: "Listo para reproducir",
+                title = state.currentTrack?.title ?: ctx.getString(R.string.app_name),
+                artist = state.currentTrack?.artist ?: ctx.getString(R.string.service_ready_to_play),
                 isPlaying = state.isPlaying
             )
             startForegroundCompat(notification)
@@ -242,6 +269,7 @@ class PlaybackService : Service() {
         val playPauseIntent = serviceActionIntent(ACTION_PLAY_PAUSE, 2)
         val nextIntent = serviceActionIntent(ACTION_NEXT, 3)
 
+        val ctx = localizedContext()
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle(title)
@@ -249,13 +277,13 @@ class PlaybackService : Service() {
             .setContentIntent(openIntent)
             .setOngoing(isPlaying)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .addAction(android.R.drawable.ic_media_previous, "Anterior", prevIntent)
+            .addAction(android.R.drawable.ic_media_previous, ctx.getString(R.string.action_previous), prevIntent)
             .addAction(
                 if (isPlaying) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play,
-                if (isPlaying) "Pausar" else "Reproducir",
+                if (isPlaying) ctx.getString(R.string.action_pause) else ctx.getString(R.string.action_play),
                 playPauseIntent
             )
-            .addAction(android.R.drawable.ic_media_next, "Siguiente", nextIntent)
+            .addAction(android.R.drawable.ic_media_next, ctx.getString(R.string.action_next), nextIntent)
             .setStyle(
                 MediaStyle()
                     .setMediaSession(mediaSession.sessionToken)
@@ -293,13 +321,14 @@ class PlaybackService : Service() {
     }
 
     private fun createNotificationChannel() {
+        val ctx = localizedContext()
         val nm = getSystemService(NotificationManager::class.java)
         val channel = NotificationChannel(
             CHANNEL_ID,
-            getString(R.string.notification_channel_name),
+            ctx.getString(R.string.notification_channel_name),
             NotificationManager.IMPORTANCE_LOW
         ).apply {
-            description = getString(R.string.notification_channel_desc)
+            description = ctx.getString(R.string.notification_channel_desc)
             setShowBadge(false)
         }
         nm.createNotificationChannel(channel)

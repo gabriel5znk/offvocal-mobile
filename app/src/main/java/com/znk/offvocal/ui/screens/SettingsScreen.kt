@@ -28,12 +28,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.znk.offvocal.R
+import com.znk.offvocal.domain.model.AppLanguage
 import com.znk.offvocal.domain.model.KaraokePreferences
 import com.znk.offvocal.domain.model.LatencyPreset
 import com.znk.offvocal.domain.model.ModelStatus
 import com.znk.offvocal.domain.model.Track
+import com.znk.offvocal.i18n.LocaleHelper
 import com.znk.offvocal.ui.components.FolderSelectorDialog
+import com.znk.offvocal.ui.localizedLabel
 import kotlin.math.roundToInt
 
 @Composable
@@ -41,6 +47,7 @@ fun SettingsScreen(
     preferences: KaraokePreferences,
     modelStatus: ModelStatus,
     allTracks: List<Track>,
+    onLanguageChange: (AppLanguage) -> Unit,
     onPickSystemFolder: () -> Unit,
     onRemoveSelectedFolder: (String) -> Unit,
     onPreferAiChange: (Boolean) -> Unit,
@@ -50,6 +57,18 @@ fun SettingsScreen(
     onDeleteModel: () -> Unit
 ) {
     var showFolderDialog by remember { mutableStateOf(false) }
+    val detectedSystemTag = remember {
+        LocaleHelper.resolveEffectiveLanguageTag(
+            AppLanguage.SYSTEM,
+            LocaleHelper.getSystemLocale().toLanguageTag()
+        )
+    }
+    val detectedSystemName = if (detectedSystemTag == "es") {
+        stringResource(R.string.settings_language_spanish)
+    } else {
+        stringResource(R.string.settings_language_english)
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -57,18 +76,59 @@ fun SettingsScreen(
             .padding(bottom = 24.dp)
     ) {
         Text(
-            text = "Ajustes",
+            text = stringResource(R.string.settings_title),
             style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
         )
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-        // AI model section
+        // Language section
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(text = "Modelo de separación vocal", style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = stringResource(R.string.settings_language_title),
+                style = MaterialTheme.typography.titleMedium
+            )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "Spleeter 2-stems FP16 se descarga desde Hugging Face con verificación SHA-256. No se guardan pistas separadas en disco.",
+                text = stringResource(R.string.settings_language_desc),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            val languageOptions = listOf(
+                AppLanguage.SYSTEM to stringResource(R.string.settings_language_system, detectedSystemName),
+                AppLanguage.ENGLISH to stringResource(R.string.settings_language_english),
+                AppLanguage.SPANISH to stringResource(R.string.settings_language_spanish)
+            )
+            languageOptions.forEach { (option, label) ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onLanguageChange(option) }
+                        .padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(
+                        selected = preferences.language == option,
+                        onClick = { onLanguageChange(option) }
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(text = label, style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+        }
+
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+        // AI model section
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = stringResource(R.string.settings_model_title),
+                style = MaterialTheme.typography.titleMedium
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = stringResource(R.string.settings_model_desc),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -77,18 +137,18 @@ fun SettingsScreen(
             when (modelStatus) {
                 is ModelStatus.NotDownloaded -> {
                     Text(
-                        text = "Estado: no descargado (~38 MB requeridos).",
+                        text = stringResource(R.string.settings_model_not_downloaded),
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     Button(onClick = onDownloadModel, shape = MaterialTheme.shapes.medium) {
-                        Text("Descargar modelo")
+                        Text(stringResource(R.string.settings_model_download))
                     }
                 }
                 is ModelStatus.Downloading -> {
                     val pct = (modelStatus.progress * 100).toInt()
                     Text(
-                        text = "Descargando ${modelStatus.fileName} ($pct%)",
+                        text = stringResource(R.string.settings_model_downloading, modelStatus.fileName, pct),
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Spacer(modifier = Modifier.height(8.dp))
@@ -99,7 +159,7 @@ fun SettingsScreen(
                 }
                 is ModelStatus.Verifying -> {
                     Text(
-                        text = "Verificando SHA-256 de ${modelStatus.fileName}...",
+                        text = stringResource(R.string.settings_model_verifying, modelStatus.fileName),
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Spacer(modifier = Modifier.height(8.dp))
@@ -108,24 +168,24 @@ fun SettingsScreen(
                 is ModelStatus.Ready -> {
                     val mb = modelStatus.sizeBytes / (1024.0 * 1024.0)
                     Text(
-                        text = "Estado: instalado y verificado (${"%.1f".format(mb)} MB en almacenamiento interno).",
+                        text = stringResource(R.string.settings_model_ready, mb),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     OutlinedButton(onClick = onDeleteModel, shape = MaterialTheme.shapes.medium) {
-                        Text("Eliminar modelo")
+                        Text(stringResource(R.string.settings_model_delete))
                     }
                 }
                 is ModelStatus.Error -> {
                     Text(
-                        text = "Error: ${modelStatus.message}",
+                        text = stringResource(R.string.settings_model_error, modelStatus.message),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     Button(onClick = onDownloadModel, shape = MaterialTheme.shapes.medium) {
-                        Text("Reintentar descarga")
+                        Text(stringResource(R.string.settings_model_retry))
                     }
                 }
             }
@@ -136,9 +196,12 @@ fun SettingsScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(text = "Usar motor IA cuando esté disponible", style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        text = "Si se desactiva, se usa siempre el separador estéreo Mid/Side.",
+                        text = stringResource(R.string.settings_prefer_ai_title),
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_prefer_ai_desc),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -152,7 +215,10 @@ fun SettingsScreen(
 
         // Latency preset section
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(text = "Buffer en RAM predeterminado", style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = stringResource(R.string.settings_buffer_title),
+                style = MaterialTheme.typography.titleMedium
+            )
             Spacer(modifier = Modifier.height(6.dp))
             LatencyPreset.ordered.forEach { preset ->
                 Row(
@@ -167,7 +233,7 @@ fun SettingsScreen(
                         onClick = { onPresetChange(preset) }
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = preset.label, style = MaterialTheme.typography.bodyLarge)
+                    Text(text = preset.localizedLabel(), style = MaterialTheme.typography.bodyLarge)
                 }
             }
         }
@@ -179,24 +245,28 @@ fun SettingsScreen(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(text = "Carpetas y biblioteca", style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = stringResource(R.string.settings_library_title),
+                style = MaterialTheme.typography.titleMedium
+            )
             Text(
                 text = if (preferences.selectedFolderPaths.isEmpty()) {
-                    "Ninguna carpeta seleccionada."
+                    stringResource(R.string.settings_no_folders)
                 } else {
-                    "${preferences.selectedFolderPaths.size} carpeta(s) seleccionada(s)."
+                    val count = preferences.selectedFolderPaths.size
+                    pluralStringResource(R.plurals.selected_folder_count, count, count)
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             OutlinedButton(onClick = { showFolderDialog = true }, shape = MaterialTheme.shapes.medium) {
-                Text("Elegir carpetas de música")
+                Text(stringResource(R.string.library_choose_music_folders))
             }
 
             Spacer(modifier = Modifier.height(6.dp))
             Row(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = "Duración mínima de pista",
+                    text = stringResource(R.string.settings_min_duration),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

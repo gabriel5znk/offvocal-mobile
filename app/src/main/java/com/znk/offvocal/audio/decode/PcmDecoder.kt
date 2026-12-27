@@ -7,6 +7,7 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
 import android.os.Build
+import com.znk.offvocal.R
 import java.nio.ByteOrder
 
 data class DecodedPcmChunk(
@@ -52,7 +53,7 @@ class PcmDecoder(private val context: Context) : AutoCloseable {
                 break
             }
         }
-        require(trackIndex >= 0 && format != null) { "No se encontró pista de audio en el archivo" }
+        require(trackIndex >= 0 && format != null) { context.getString(R.string.error_no_audio_track) }
 
         ext.selectTrack(trackIndex)
         val mime = format.getString(MediaFormat.KEY_MIME)!!

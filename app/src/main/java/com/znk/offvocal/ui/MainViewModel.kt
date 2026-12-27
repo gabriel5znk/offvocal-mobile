@@ -1,12 +1,15 @@
 package com.znk.offvocal.ui
 
 import android.app.Application
+import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.znk.offvocal.OffVocalApp
+import com.znk.offvocal.R
 import com.znk.offvocal.audio.service.PlaybackService
 import com.znk.offvocal.data.library.FolderPathMatcher
 import com.znk.offvocal.domain.model.AlbumGroup
+import com.znk.offvocal.domain.model.AppLanguage
 import com.znk.offvocal.domain.model.ArtistGroup
 import com.znk.offvocal.domain.model.FolderGroup
 import com.znk.offvocal.domain.model.KaraokePreferences
@@ -19,6 +22,7 @@ import com.znk.offvocal.domain.model.QueueSummary
 import com.znk.offvocal.domain.model.SeparationMode
 import com.znk.offvocal.domain.model.Track
 import com.znk.offvocal.domain.model.TrackSortOrder
+import com.znk.offvocal.i18n.LocaleHelper
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -32,11 +36,11 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-enum class LibraryTab(val label: String) {
-    SONGS("Canciones"),
-    FOLDERS("Carpetas"),
-    ALBUMS("Álbumes"),
-    ARTISTS("Artistas")
+enum class LibraryTab(@StringRes val labelRes: Int) {
+    SONGS(R.string.library_tab_songs),
+    FOLDERS(R.string.library_tab_folders),
+    ALBUMS(R.string.library_tab_albums),
+    ARTISTS(R.string.library_tab_artists)
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -153,9 +157,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         mediaRepo.groupByArtist(tracks)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    private fun localizedString(@StringRes resId: Int): String {
+        return LocaleHelper.applyLanguage(app, preferences.value.language).getString(resId)
+    }
+
     init {
         viewModelScope.launch {
-            val defaultQueue = queueManager.ensureDefaultQueue()
+            val defaultQueue = queueManager.ensureDefaultQueue(localizedString(R.string.queue_default_name))
             val repeatMode = com.znk.offvocal.domain.model.RepeatMode.entries
                 .firstOrNull { it.name == defaultQueue.repeatMode }
                 ?: com.znk.offvocal.domain.model.RepeatMode.OFF
@@ -175,8 +183,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun refreshLibrary() {
         viewModelScope.launch {
-            val minSec = preferences.value.minDurationSec
-            _allTracks.value = mediaRepo.loadTracks(minDurationSec = minSec)
+            val prefs = preferences.value
+            _allTracks.value = mediaRepo.loadTracks(
+                minDurationSec = prefs.minDurationSec,
+                language = prefs.language
+            )
         }
     }
 
@@ -214,7 +225,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val items = activeQueueItems.value.filter { it.queueId == queueId }
             if (items.isEmpty()) return@launch
-            val playlistId = playlistRepo.createPlaylist(name)
+            val playlistId = playlistRepo.createPlaylist(name, localizedString(R.string.playlists_new_default_name))
             playlistRepo.addTracks(playlistId, items.map { it.track })
         }
     }
@@ -226,7 +237,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val q = _searchQuery.value.trim()
         if (q.length >= 2) recordSearchQuery(q)
         viewModelScope.launch {
-            val queue = queueManager.ensureDefaultQueue()
+            val queue = queueManager.ensureDefaultQueue(localizedString(R.string.queue_default_name))
             val selected = queueManager.replaceQueueAndSelect(queue.id, tracks, startIndex) ?: return@launch
             PlaybackService.ensureStarted(app)
             controller.playTrack(queue.id, selected.itemId, selected.track, 0L)
@@ -236,7 +247,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun playListShuffled(tracks: List<Track>) {
         if (tracks.isEmpty()) return
         viewModelScope.launch {
-            val queue = queueManager.ensureDefaultQueue()
+            val queue = queueManager.ensureDefaultQueue(localizedString(R.string.queue_default_name))
             val selected = queueManager.replaceQueueAndSelect(queue.id, tracks, 0, forceShuffle = true) ?: return@launch
             val repeatMode = com.znk.offvocal.domain.model.RepeatMode.entries
                 .firstOrNull { it.name == queue.repeatMode }
@@ -250,7 +261,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun playNextTracksInActiveQueue(tracks: List<Track>) {
         if (tracks.isEmpty()) return
         viewModelScope.launch {
-            val queue = queueManager.ensureDefaultQueue()
+            val queue = queueManager.ensureDefaultQueue(localizedString(R.string.queue_default_name))
             queueManager.insertNextTracks(queue.id, tracks)
         }
     }
@@ -274,7 +285,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun toggleShuffle() {
         viewModelScope.launch {
-            val queue = activeQueue.value ?: queueManager.ensureDefaultQueue().let {
+            val queue = activeQueue.value ?: queueManager.ensureDefaultQueue(localizedString(R.string.queue_default_name)).let {
                 QueueSummary(it.id, it.name, 0, it.currentItemId, it.positionMs, it.shuffleEnabled, com.znk.offvocal.domain.model.RepeatMode.OFF, true)
             }
             val enabled = queueManager.toggleShuffle(queue.id)
@@ -294,7 +305,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun createQueue(name: String, makeActive: Boolean = true) {
         viewModelScope.launch {
-            val id = queueManager.createQueue(name, makeActive = makeActive)
+            val id = queueManager.createQueue(
+                name = name,
+                makeActive = makeActive,
+                defaultName = localizedString(R.string.queue_new_default_name)
+            )
             if (makeActive) {
                 controller.setActiveQueue(id, false, com.znk.offvocal.domain.model.RepeatMode.OFF)
             }
@@ -323,7 +338,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun playNextInActiveQueue(track: Track) {
         viewModelScope.launch {
-            val queue = queueManager.ensureDefaultQueue()
+            val queue = queueManager.ensureDefaultQueue(localizedString(R.string.queue_default_name))
             queueManager.insertNext(queue.id, track)
         }
     }
@@ -352,7 +367,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun observePlaylistTracks(playlistId: Long) = playlistRepo.observePlaylistTracks(playlistId)
 
     fun createPlaylist(name: String) {
-        viewModelScope.launch { playlistRepo.createPlaylist(name) }
+        viewModelScope.launch {
+            playlistRepo.createPlaylist(name, localizedString(R.string.playlists_new_default_name))
+        }
     }
 
     fun renamePlaylist(playlistId: Long, newName: String) {
@@ -379,7 +396,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val tracks = playlistRepo.getPlaylistTracks(playlistId)
             if (tracks.isNotEmpty()) {
-                val queue = queueManager.ensureDefaultQueue()
+                val queue = queueManager.ensureDefaultQueue(localizedString(R.string.queue_default_name))
                 val selected = queueManager.replaceQueueAndSelect(queue.id, tracks, startIndex) ?: return@launch
                 PlaybackService.ensureStarted(app)
                 controller.playTrack(queue.id, selected.itemId, selected.track, 0L)
@@ -416,6 +433,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun setLanguage(language: AppLanguage) {
+        viewModelScope.launch {
+            prefsRepo.setLanguage(language)
+            if (_hasAudioPermission.value) {
+                val minSec = preferences.value.minDurationSec
+                _allTracks.value = mediaRepo.loadTracks(minDurationSec = minSec, language = language)
+            }
+        }
+    }
+
     fun addSelectedFolder(path: String) {
         val norm = FolderPathMatcher.normalize(path)
         if (norm.isEmpty()) return
@@ -440,7 +467,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun downloadAiModel() {
-        viewModelScope.launch { modelManager.downloadRequiredModels() }
+        viewModelScope.launch { modelManager.downloadRequiredModels(preferences.value.language) }
     }
 
     fun deleteAiModel() {
