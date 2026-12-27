@@ -25,6 +25,7 @@
 
 - [x] **Release `v0.2.0`:** `versionCode = 2`, `versionName = "0.2.0"`, `changelog/v0.2.0.md` cerrado, `app-release.apk` firmado con `CN=gabriel5znk` y publicado en GitHub Releases; verificado en vivo en GitHub Pages (`86 530 901` bytes).
 - [x] **Blindaje de despliegue GitHub Pages:** regla `v*` añadida en `Settings -> Environments -> github-pages`, `pages.yml` endurecido (checkout de `main` en eventos `release`, validación `PK` + tamaño y generación de `apk-meta.json`) y `docs/app.js` actualizado para no servir nunca un APK local desactualizado.
+- [x] **Release `v0.2.1` (hotfix):** `versionCode = 3`, `versionName = "0.2.1"`, `changelog/v0.2.1.md` cerrado; corregido crash inmediato al abrir por `LocalActivityResultRegistryOwner` / `LocalOnBackPressedDispatcherOwner` en `MainActivity.kt` y publicado el APK firmado en GitHub Releases.
 
 ## Pendiente para futuros ciclos
 - [ ] Mejoras opcionales futuras: letras locales `.lrc`, drag-and-drop en cola, o migración de DSP a C++ (NDK/Oboe) si se requiere.

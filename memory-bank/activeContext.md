@@ -1,9 +1,9 @@
 # Active Context: OffVocal Mobile
 
 ## Estado actual
-- **Release #2 (`v0.2.0`) completado y publicado.**
-- Repositorio público en GitHub: `https://github.com/gabriel5znk/offvocal-mobile` (remoto SSH `git@github.com:gabriel5znk/offvocal-mobile.git`, rama `main`, tag `v0.2.0`).
-- [v0.2.0.md](../changelog/v0.2.0.md) cerrado como archivo inmutable (`versionCode = 2`, `versionName = "0.2.0"`).
+- **Release #3 (`v0.2.1`) en cierre y publicación.**
+- Repositorio público en GitHub: `https://github.com/gabriel5znk/offvocal-mobile` (remoto SSH `git@github.com:gabriel5znk/offvocal-mobile.git`, rama `main`, tag `v0.2.1`).
+- [v0.2.1.md](../changelog/v0.2.1.md) cerrado como archivo inmutable (`versionCode = 3`, `versionName = "0.2.1"`): corrige el crash al iniciar en `v0.2.0` (`LocalActivityResultRegistryOwner` + `LocalOnBackPressedDispatcherOwner` en `MainActivity`) y consolida el blindaje de `pages.yml` + `apk-meta.json`.
 - **Firma propia de release activa** (`CN=gabriel5znk`, SHA-256 `364d63bc156b093bb4b9fa4dbd6a2dfaa653325aa87f61eeb529fe5da3e6f1f4`) mediante `keystore.properties` (ignorado por Git) y plantilla `keystore.properties.example`.
 - **Soporte bilingüe (inglés y español)** activo en la app Android (`res/values/strings.xml` en inglés como respaldo universal, `res/values-es/strings.xml` en español, `AppLanguage` + `LocaleHelper` + selector en `SettingsScreen`) y en GitHub Pages (`docs/` con interruptor `EN`/`ES` y detección automática del navegador).
 - GitHub Pages desplegado en `https://gabriel5znk.github.io/offvocal-mobile/` sirviendo el APK firmado de `v0.2.0` (`86 530 901` bytes verificados en vivo).
