@@ -13,4 +13,5 @@
 - [fix] Eliminados returns tempranos en LibraryScreen que impedían abrir los diálogos de tres puntos dentro de carpetas/álbumes/artistas y separada la duración en TrackRow para evitar truncamiento con artistas largos (2026-12-27)
 - [feat] Implementado diálogo real de Información de la canción (metadatos + códec/frecuencia/bitrate/canales vía MediaExtractor), menú de opciones y temporizador de apagado (minutos o fin de pista) en PlayerScreen, selector de ordenación de biblioteca y buscador inferior dentro de carpetas/álbumes (2026-12-27)
 - [docs] Creados README.md completo y .gitignore de Android/Gradle/ONNX listos para publicación en GitHub (2026-12-27)
+- [docs] Creado sitio de portafolio para GitHub Pages en docs/ (index.html, styles.css, .nojekyll) junto con docs/DESIGN.md basado en el sistema Charlie de Refero Styles y verificado contra reglas anti-slop (2026-12-27)
 

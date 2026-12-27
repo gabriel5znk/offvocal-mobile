@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="OffVocal Mobile: reproductor de música local para Android con separación vocal en tiempo semi-real 100% en el dispositivo, sin caché de stems en disco.">
+  <title>OffVocal Mobile — Reproductor local y separación vocal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Antonio:wght@600;700&family=Cormorant+SC:wght@500;600&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+  <header class="site-header">
+    <nav class="pill-nav" aria-label="Navegación principal">
+      <a class="nav-pill nav-pill--active" href="#inicio">OffVocal</a>
+      <a class="nav-pill" href="#arquitectura">Motor</a>
+      <a class="nav-pill" href="#funciones">Funciones</a>
+      <a class="nav-pill" href="https://github.com/gabriel5znk/offvocal-mobile" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="contenido">
+    <!-- Silence + architectural display wordmark on Obsidian Void -->
+    <section id="inicio" class="wordmark-section">
+      <p class="editorial-caption caption-on-dark">Android · Kotlin · Jetpack Compose · On-Device ONNX</p>
+      <h1 class="display-wordmark">OFFVOCAL</h1>
+      <div class="wordmark-meta">
+        <p class="lead-copy">
+          Reproductor de música local para Android inspirado en el flujo de trabajo de Musicolet.
+          Separa voz e instrumental en tiempo semi-real dentro de la memoria RAM, sin subir audio a
+          servidores y sin duplicar archivos en disco.
+        </p>
+        <div class="action-row">
+          <a class="action-pill action-pill--solid" href="https://github.com/gabriel5znk/offvocal-mobile" target="_blank" rel="noopener">Ver código fuente</a>
+          <a class="action-pill" href="https://github.com/gabriel5znk/offvocal-mobile/releases" target="_blank" rel="noopener">Descargar APK</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Full-bleed Alarm Red detonation block #1 -->
+    <section class="detonation-block" aria-labelledby="detonacion-audio">
+      <p class="editorial-caption caption-on-red">Procesamiento local · Cero caché de stems en disco</p>
+      <h2 id="detonacion-audio" class="display-detonation">ZERO DISK.<br>SEMI-REAL.</h2>
+      <div class="detonation-specs">
+        <div class="spec-item">
+          <span class="spec-value">~38 MB</span>
+          <span class="spec-label">Modelo Spleeter 2-stems FP16 verificado con SHA-256</span>
+        </div>
+        <div class="spec-item">
+          <span class="spec-value">8 s / RAM</span>
+          <span class="spec-label">Ring buffer circular con lectura adelantada local</span>
+        </div>
+        <div class="spec-item">
+          <span class="spec-value">±12 st</span>
+          <span class="spec-label">Transposición de tono sin alterar la velocidad</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Silence + editorial rows (0px flat hairline-divided, zero card chrome) -->
+    <section id="funciones" class="editorial-band">
+      <div class="band-header">
+        <p class="editorial-caption caption-on-dark">Interfaz y biblioteca</p>
+        <h2 class="subheading">Diseñado para escuchar MP3 locales sin fricción</h2>
+      </div>
+
+      <div class="feature-rows">
+        <article class="feature-row">
+          <div class="feature-index">01</div>
+          <h3 class="feature-title">Carpetas del sistema con subcarpetas</h3>
+          <p class="feature-desc">
+            Selección nativa mediante <code>OpenDocumentTree</code>. Al elegir un directorio ordenado
+            se indexan automáticamente todas sus subcarpetas con audio, dejando fuera notas de voz
+            y sonidos del sistema.
+          </p>
+        </article>
+
+        <article class="feature-row">
+          <div class="feature-index">02</div>
+          <h3 class="feature-title">Múltiples colas independientes</h3>
+          <p class="feature-desc">
+            Persistencia en Room para mantener varias colas en paralelo. Cada cola recuerda su pista
+            actual, posición exacta, modo de repetición y permutación aleatoria Fisher-Yates sin
+            repeticiones prematuras.
+          </p>
+        </article>
+
+        <article class="feature-row">
+          <div class="feature-index">03</div>
+          <h3 class="feature-title">Scroll fluido y navegación rápida</h3>
+          <p class="feature-desc">
+            Recomposiciones aisladas para que la posición de reproducción no afecte a las listas.
+            Incluye <code>FastScrollbar</code> arrastrable con burbuja de letra o índice, búsqueda con
+            historial persistente y preservación exacta de scroll al volver del reproductor.
+          </p>
+        </article>
+
+        <article class="feature-row">
+          <div class="feature-index">04</div>
+          <h3 class="feature-title">Utilidades prácticas de reproducción</h3>
+          <p class="feature-desc">
+            Cuadrícula de álbumes de 3 columnas, listas inteligentes (<em>Todas las canciones</em> y
+            <em>Agregadas recientemente</em>), ordenación configurable, información técnica de pista
+            vía <code>MediaExtractor</code> y temporizador de apagado por minutos o fin de pista.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Full-bleed Alarm Red detonation block #2 -->
+    <section id="arquitectura" class="detonation-block">
+      <p class="editorial-caption caption-on-red">Pipeline DSP + ONNX Runtime</p>
+      <h2 class="display-detonation">44.1 KHZ<br>ON DEVICE.</h2>
+      <div class="pipeline-strip" role="list" aria-label="Etapas del pipeline de audio">
+        <div class="pipeline-step" role="listitem">
+          <span class="pipeline-num">A</span>
+          <span class="pipeline-text">MediaExtractor + MediaCodec</span>
+        </div>
+        <div class="pipeline-step" role="listitem">
+          <span class="pipeline-num">B</span>
+          <span class="pipeline-text">STFT continuo (4096 / 1024)</span>
+        </div>
+        <div class="pipeline-step" role="listitem">
+          <span class="pipeline-num">C</span>
+          <span class="pipeline-text">Spleeter FP16 o Fallback Mid/Side</span>
+        </div>
+        <div class="pipeline-step" role="listitem">
+          <span class="pipeline-num">D</span>
+          <span class="pipeline-text">StemRingBuffer + Soft-Limiter</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Technical breakdown on Obsidian Void -->
+    <section class="editorial-band">
+      <div class="band-header">
+        <p class="editorial-caption caption-on-dark">Separación vocal adaptativa</p>
+        <h2 class="subheading">Control de karaoke en vivo y respaldo automático por RTF</h2>
+      </div>
+
+      <dl class="tech-ledger">
+        <div class="ledger-row">
+          <dt>Entrada neuronal</dt>
+          <dd>Tensor 4D <code>[2, 1, 512, 1024]</code> sobre <code>onnxruntime-android</code> con ring buffer complejo pre-inicializado y lectura directa de <code>FloatBuffer</code>.</dd>
+        </div>
+        <div class="ledger-row">
+          <dt>Máscara espectral</dt>
+          <dd>Wiener suave (<code>beta = 1.25</code>), crossfade de 2 frames entre inferencias, preservación de sub-graves (65–95 Hz) y extensión de platillos estéreo sobre 11 kHz.</dd>
+        </div>
+        <div class="ledger-row">
+          <dt>Presets RTF</dt>
+          <dd>Auto-selección de buffer en RAM (<code>1.0 s</code>, <code>1.8 s</code>, <code>3.0 s</code>, <code>4.5 s</code>) tras warm-up. Si el CPU no sostiene tiempo real, cambia a fallback estéreo Mid/Side con VAD armónico.</dd>
+        </div>
+        <div class="ledger-row">
+          <dt>Modos de mezcla</dt>
+          <dd><em>Original</em> (bypass sin inferencia para ahorrar batería), <em>Instrumental</em> y <em>Solo voz</em> con atenuación de 0% a 100% en pasos de 5%.</dd>
+        </div>
+        <div class="ledger-row">
+          <dt>Stack Android</dt>
+          <dd>Kotlin 2.0, Gradle 8.10.2 (Kotlin DSL), Jetpack Compose, Material 3, Room (KSP), DataStore, Coil y <code>MediaSessionCompat</code>.</dd>
+        </div>
+        <div class="ledger-row">
+          <dt>Requisitos</dt>
+          <dd>Android 8.0+ (API 26) · <code>compileSdk 35</code> · Permiso de lectura de audio y red únicamente para descargar el modelo bajo demanda.</dd>
+        </div>
+      </dl>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p class="editorial-caption caption-on-dark">Desarrollado por gabriel5znk · offvocal-mobile</p>
+      <div class="footer-links">
+        <a class="nav-pill" href="https://github.com/gabriel5znk/offvocal-mobile" target="_blank" rel="noopener">Repositorio</a>
+        <a class="nav-pill" href="https://github.com/gabriel5znk/offvocal" target="_blank" rel="noopener">OffVocal Web</a>
+        <a class="nav-pill" href="DESIGN.md">DESIGN.md</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
