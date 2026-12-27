@@ -23,7 +23,8 @@
 - [x] **Firma de release propia:** Keystore PKCS12 generado en `/home/zinko/keystores/offvocal-release.jks` (`CN=gabriel5znk`, alias `offvocal`), `keystore.properties` local (ignorado por Git, `chmod 600`), `keystore.properties.example` y `app/build.gradle.kts` actualizados con soporte para variables de entorno; `app-release.apk` verificado con `apksigner`.
 - [x] **Internacionalización inglés/español (app + web):** `values/strings.xml` (EN predeterminado) y `values-es/strings.xml` (ES) con 211 cadenas y 6 plurales, `AppLanguage` + `LocaleHelper` + selector en `SettingsScreen`, localización de servicio/notificaciones y `PlaybackController`, `LocaleHelperTest` y conmutador accesible `EN`/`ES` en `docs/` con detección del idioma del sistema y respaldo a inglés.
 
-- [x] **Release `v0.2.0`:** `versionCode = 2`, `versionName = "0.2.0"`, `changelog/v0.2.0.md` cerrado, `app-release.apk` firmado con `CN=gabriel5znk` y publicado en GitHub Releases.
+- [x] **Release `v0.2.0`:** `versionCode = 2`, `versionName = "0.2.0"`, `changelog/v0.2.0.md` cerrado, `app-release.apk` firmado con `CN=gabriel5znk` y publicado en GitHub Releases; verificado en vivo en GitHub Pages (`86 530 901` bytes).
+- [x] **Blindaje de despliegue GitHub Pages:** regla `v*` añadida en `Settings -> Environments -> github-pages`, `pages.yml` endurecido (checkout de `main` en eventos `release`, validación `PK` + tamaño y generación de `apk-meta.json`) y `docs/app.js` actualizado para no servir nunca un APK local desactualizado.
 
 ## Pendiente para futuros ciclos
 - [ ] Mejoras opcionales futuras: letras locales `.lrc`, drag-and-drop en cola, o migración de DSP a C++ (NDK/Oboe) si se requiere.

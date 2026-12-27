@@ -6,6 +6,7 @@
   var LATEST_API = "https://api.github.com/repos/" + REPO_OWNER + "/" + REPO_NAME + "/releases/latest";
   var FALLBACK_APK_URL = "https://github.com/" + REPO_OWNER + "/" + REPO_NAME + "/releases/latest/download/app-release.apk";
   var LOCAL_APK_PATH = "./app-release.apk";
+  var LOCAL_META_PATH = "./apk-meta.json";
   var LANG_STORAGE_KEY = "offvocal_lang";
 
   var TRANSLATIONS = {
@@ -234,15 +235,20 @@
   }
 
   function checkLocalApk() {
-    return fetch(LOCAL_APK_PATH, { method: "HEAD", cache: "no-store" })
-      .then(function (res) {
-        if (!res.ok) return false;
-        var len = Number(res.headers.get("content-length") || "0");
-        return len > 1000000;
-      })
-      .catch(function () {
-        return false;
-      });
+    return Promise.all([
+      fetch(LOCAL_APK_PATH, { method: "HEAD", cache: "no-store" })
+        .then(function (res) {
+          if (!res.ok) return 0;
+          var len = Number(res.headers.get("content-length") || "0");
+          return len > 1000000 ? len : 0;
+        })
+        .catch(function () { return 0; }),
+      fetch(LOCAL_META_PATH, { cache: "no-store" })
+        .then(function (res) { return res.ok ? res.json() : null; })
+        .catch(function () { return null; })
+    ]).then(function (results) {
+      return { size: results[0], meta: results[1] };
+    });
   }
 
   function init() {
@@ -255,7 +261,7 @@
         .then(function (r) { return r.ok ? r.json() : null; })
         .catch(function () { return null; })
     ]).then(function (results) {
-      var hasLocalApk = results[0];
+      var local = results[0];
       var release = results[1];
       var tag = release && typeof release.tag_name === "string" ? release.tag_name : "";
       var assets = release && Array.isArray(release.assets) ? release.assets : [];
@@ -268,9 +274,28 @@
       var remoteUrl = apkAsset && typeof apkAsset.browser_download_url === "string"
         ? apkAsset.browser_download_url
         : FALLBACK_APK_URL;
-      latestDownloadState.apkUrl = hasLocalApk ? LOCAL_APK_PATH : remoteUrl;
-      latestDownloadState.versionLabel = tag;
-      latestDownloadState.sizeLabel = apkAsset ? formatMb(apkAsset.size) : "";
+      var remoteSize = apkAsset && typeof apkAsset.size === "number" ? apkAsset.size : 0;
+
+      // Only serve the bundled local APK when it matches the latest published release.
+      // If GitHub Pages lags behind a new release (or CDN cache is stale), link directly
+      // to the latest release asset binary instead of serving an older APK.
+      var localTag = local.meta && typeof local.meta.tag === "string" ? local.meta.tag : "";
+      var localMatchesRelease = false;
+      if (local.size > 0) {
+        if (!release) {
+          localMatchesRelease = true;
+        } else if (localTag && tag && localTag === tag && (remoteSize === 0 || local.size === remoteSize)) {
+          localMatchesRelease = true;
+        } else if (!localTag && remoteSize > 0 && local.size === remoteSize) {
+          localMatchesRelease = true;
+        }
+      }
+
+      latestDownloadState.apkUrl = localMatchesRelease ? LOCAL_APK_PATH : remoteUrl;
+      latestDownloadState.versionLabel = tag || localTag;
+      latestDownloadState.sizeLabel = remoteSize > 0
+        ? formatMb(remoteSize)
+        : (local.size > 0 ? formatMb(local.size) : "");
       renderDownloadButton();
     });
   }

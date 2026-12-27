@@ -14,6 +14,7 @@ El usuario escucha su música descargada en formato MP3 desde **Musicolet** y ya
 3. **Reproducir con controles de karaoke:** desde la pantalla de reproductor (o el mini-player inferior), alternar entre `Full Mix`, `Instrumental` y `Vocal Focus`, ajustar la atenuación de voz (`0%`–`100%` cada `5%`), mover el tono (`-12` a `+12` semitonos) y elegir preset de latencia/buffer.
 4. **Descargar el modelo bajo demanda:** si el usuario activa separación IA por primera vez, la app informa el tamaño exacto, descarga el modelo por HTTPS con verificación SHA-256 y lo almacena en `filesDir`. Mientras tanto, el fallback estéreo Mid/Side permite usar la función inmediatamente.
 5. **Reproducción en segundo plano:** controles en notificación del sistema y pantalla de bloqueo con `MediaSession`, manteniendo vivo el servicio mientras haya audio activo.
+6. **Idioma configurable (inglés / español):** detección automática según el idioma del sistema (inglés por defecto para cualquier idioma distinto del español) con selector en Ajustes de la app y conmutador `EN`/`ES` en GitHub Pages.
 
 ## Principios de UX y diseño visual
 - Seguir estrictamente las directrices de [SKILL.md](../.agents/skills/evitar-ai-slop-web/SKILL.md) (sin AI slop en Android/Compose).

@@ -28,13 +28,60 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'release' && 'main' || github.ref }}
 
       - name: Prepare Pages bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          REPO: ${{ github.repository }}
         run: |
+          set -euo pipefail
+          rm -rf _site
           mkdir -p _site
           cp -r docs/* _site/
           cp docs/.nojekyll _site/.nojekyll || true
-          curl -fsSL -o _site/app-release.apk "https://github.com/${{ github.repository }}/releases/latest/download/app-release.apk" || true
+
+          if [ "$EVENT_NAME" = "release" ] && [ -n "$RELEASE_TAG" ]; then
+            TARGET_TAG="$RELEASE_TAG"
+            APK_URL="https://github.com/${REPO}/releases/download/${TARGET_TAG}/app-release.apk"
+          else
+            RELEASE_JSON="$(curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${REPO}/releases/latest")"
+            TARGET_TAG="$(printf '%s' "$RELEASE_JSON" | python3 -c 'import sys, json; print(json.load(sys.stdin).get("tag_name", ""))')"
+            APK_URL="$(printf '%s' "$RELEASE_JSON" | python3 -c 'import sys, json; assets = json.load(sys.stdin).get("assets", []); match = next((a["browser_download_url"] for a in assets if a.get("name", "").lower() == "app-release.apk"), ""); print(match or "")')"
+            if [ -z "$APK_URL" ]; then
+              APK_URL="https://github.com/${REPO}/releases/latest/download/app-release.apk"
+            fi
+          fi
+
+          echo "Downloading ${APK_URL} (tag: ${TARGET_TAG})"
+          curl -fSL --retry 3 --retry-delay 3 -o _site/app-release.apk "$APK_URL"
+
+          APK_SIZE="$(stat -c '%s' _site/app-release.apk)"
+          if [ "$APK_SIZE" -lt 1000000 ]; then
+            echo "ERROR: Downloaded APK is unexpectedly small (${APK_SIZE} bytes)." >&2
+            exit 1
+          fi
+
+          MAGIC="$(od -An -tx1 -N2 _site/app-release.apk | tr -d ' \n')"
+          if [ "$MAGIC" != "504b" ]; then
+            echo "ERROR: Downloaded file is not a valid APK/ZIP archive (magic: ${MAGIC})." >&2
+            exit 1
+          fi
+
+          TARGET_TAG="$TARGET_TAG" APK_SIZE="$APK_SIZE" python3 -c '
+          import json, os
+          data = {
+              "tag": os.environ["TARGET_TAG"],
+              "size": int(os.environ["APK_SIZE"]),
+              "assetName": "app-release.apk",
+          }
+          with open("_site/apk-meta.json", "w", encoding="utf-8") as f:
+              json.dump(data, f, indent=2)
+          '
+          echo "Bundled app-release.apk: tag=${TARGET_TAG}, size=${APK_SIZE} bytes"
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

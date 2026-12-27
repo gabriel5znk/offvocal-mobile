@@ -17,13 +17,15 @@ app/src/main/java/com/znk/offvocal/
 │   ├── output/        # AudioTrackOutput (PCM Float/16-bit, baja latencia)
 │   └── service/       # PlaybackService (MediaSessionService / ForegroundService + notificación)
 ├── domain/
-│   ├── model/         # Track, FolderGroup, QueueState, Playlist, SeparationState, UserPreferences
+│   ├── model/         # Track, FolderGroup, QueueState, Playlist, AppLanguage, SeparationState, FallbackReason, SleepTimerState
 │   └── queue/         # QueueManager (múltiples colas, Fisher-Yates shuffle, repeat, persistencia)
+├── i18n/
+│   └── LocaleHelper.kt # Resolución SYSTEM (es* -> es, resto -> en) y applyLanguage()
 └── ui/
-    ├── theme/         # Tema Material 3 sobrio (sin AI slop)
-    ├── navigation/    # Rutas: Library (tabs), Queue, Player, Playlists, Settings/Model
-    ├── components/    # MiniPlayer, TrackRow, KaraokeControlsSheet, DiagnosticPanel
-    └── screens/       # LibraryScreen, FoldersScreen, PlaylistsScreen, QueueScreen, PlayerScreen, SettingsScreen
+    ├── theme/         # Tema Material 3 sobrio OLED (sin AI slop)
+    ├── LocalizedLabels.kt # Extensiones @Composable para labels de enums y diagnósticos
+    ├── components/    # MiniPlayerBar, TrackRow, FastScrollbar, FolderSelectorDialog, TrackInfoDialog
+    └── screens/       # LibraryScreen, PlaylistsScreen, QueueScreen, PlayerScreen, SettingsScreen
 ```
 
 ## Decisiones técnicas clave
@@ -49,10 +51,10 @@ Se porta la lógica probada de [offvocal](../offvocal/memory-bank/systemPatterns
 - `StereoPitchShifter`: `-12` a `+12` semitonos sin alterar tempo (bypass directo en `0 st`).
 - **Umbrales anti-lag:** silencio `-60 dBFS` por `1.5 s`, `SAFE_DUTY_CYCLE_RTF = 0.65`, `MAX_VIABLE_RTF = 0.92`, degradación escalonada por presets antes de caer a fallback estéreo.
 - **Presets adaptados a móvil (read-ahead local):**
-  - `short_delay` (~350–500 ms buffer en RAM)
-  - `balanced` (~1.0 s buffer en RAM, por defecto)
-  - `light_cpu` (~2.0 s buffer en RAM)
-  - `long_buffer` (~3.5–4.0 s buffer en RAM, ideal para dispositivos justos en CPU)
+  - `short_delay` (`1000 ms` buffer en RAM, `hop = 32`, `lookahead = 6`)
+  - `balanced` (`1800 ms` buffer en RAM, `hop = 64`, `lookahead = 8`, por defecto)
+  - `light_cpu` (`3000 ms` buffer en RAM, `hop = 112`, `lookahead = 10`)
+  - `long_buffer` (`4500 ms` buffer en RAM, `hop = 192`, `lookahead = 12`, ideal para dispositivos justos en CPU)
 
 ### 3. Bypass eficiente en modo `Full Mix`
 - Cuando el modo es `Full Mix` y `pitch == 0`, se puede saltar la inferencia ONNX por completo y enviar el PCM decodificado directo al `AudioTrack` para ahorrar batería y CPU.
@@ -65,3 +67,13 @@ Se porta la lógica probada de [offvocal](../offvocal/memory-bank/systemPatterns
 
 ### 5. Diagnóstico observable
 - El reproductor expone el estado real del motor de audio: backend activo (`ONNX CPU/XNNPACK`, `ONNX NNAPI`, `Fallback estéreo`, `Bypass Full Mix`), preset de buffer, RTF medido en vivo, nivel de llenado del ring buffer y estado del modelo descargado.
+
+### 6. Internacionalización (inglés / español)
+- `res/values/strings.xml` contiene inglés (respaldo por defecto para cualquier idioma distinto del español) y `res/values-es/strings.xml` contiene español.
+- `AppLanguage` (`SYSTEM`, `ENGLISH`, `SPANISH`) se persiste en DataStore. `LocaleHelper.resolveEffectiveLanguageTag` selecciona `es` para `es*` y `en` para inglés u otros idiomas.
+- `MainActivity` aplica el contexto localizado vía `CompositionLocalProvider` para cambio instantáneo sin reiniciar reproducción ni perder scroll. `PlaybackService`, `MediaStoreRepository`, `ModelManager`, `PcmDecoder` y `PlaybackController` también usan el contexto localizado.
+- En GitHub Pages, `docs/app.js` detecta `navigator.languages`, permite cambiar con `EN`/`ES` en la cabecera y persiste la elección en `localStorage`.
+
+### 7. Distribución de APK en GitHub Pages sin caché obsoleta
+- `.github/workflows/pages.yml` hace `checkout` de `main` incluso en eventos `release: published`, descarga el APK exacto del release (sin `|| true`), verifica cabecera `PK` (`504b`) y tamaño `> 1 MB`, y genera `_site/apk-meta.json` (`tag`, `size`, `assetName`).
+- `docs/app.js` compara `./apk-meta.json` y el `Content-Length` de `./app-release.apk` contra `releases/latest`; si difieren, enlaza directamente al binario del último release en GitHub.
