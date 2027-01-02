@@ -15,7 +15,8 @@ data class QueueEntity(
     val repeatMode: String = "OFF",
     val isActive: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
-    val updatedAt: Long = System.currentTimeMillis()
+    val updatedAt: Long = System.currentTimeMillis(),
+    val sourceKey: String? = null
 )
 
 @Entity(
@@ -79,4 +80,42 @@ data class PlaylistItemEntity(
     val folderPath: String,
     val folderName: String,
     val sortOrder: Int
+)
+
+@Entity(tableName = "favorite_tracks")
+data class FavoriteTrackEntity(
+    @PrimaryKey val mediaStoreId: Long,
+    val addedAt: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "track_stats")
+data class TrackStatsEntity(
+    @PrimaryKey val mediaStoreId: Long,
+    val playCount: Int = 0,
+    val lastPlayedAt: Long = 0L
+)
+
+/**
+ * Append-only timestamped listening log with snapshotted metadata so long-term
+ * recaps and JSON/CSV exports remain intact even if files are later moved or renamed.
+ */
+@Entity(
+    tableName = "play_history",
+    indices = [
+        Index("playedAt"),
+        Index("mediaStoreId")
+    ]
+)
+data class PlayHistoryEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val mediaStoreId: Long,
+    val title: String,
+    val artist: String,
+    val album: String,
+    val folderName: String,
+    val durationMs: Long,
+    val playedAt: Long,
+    val listenedMs: Long,
+    val completed: Boolean,
+    val separationMode: String
 )

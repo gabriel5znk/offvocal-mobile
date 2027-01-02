@@ -1,0 +1,68 @@
+# OffVocal Mobile — Complete Technical & Product Reference
+
+URL: https://gabriel5znk.github.io/offvocal-mobile/
+Repository: https://github.com/gabriel5znk/offvocal-mobile
+Latest Release: https://github.com/gabriel5znk/offvocal-mobile/releases/latest
+Author: gabriel5znk
+
+## 1. Product Positioning
+OffVocal Mobile is a free, open-source, lightweight offline Android music player designed both as an everyday local audio player (inspired by the fast, folder- and multi-queue-centric workflow of Musicolet) and as a semi-real-time on-device karaoke/vocal-separation studio.
+
+### Strict Non-Goals & Privacy Commitments
+- **Zero ads:** No ad networks, banners, or interstitials.
+- **Zero telemetry:** No analytics, crash reporters, behavioral tracking, or remote profiling.
+- **Zero paywalls:** No "Pro" unlock or paid features; multi-artist splitting, crossfade, volume leveling, stats recaps, custom widgets, and backup import/export are completely free.
+- **Zero social or streaming bloat:** No user accounts, no cloud sync requirement, no "Discover" tab, no podcasts feed, and no algorithmic recommendations.
+- **Zero stem disk caching:** Vocal separation streams strictly through a bounded circular RAM buffer (up to 8 seconds, ~5.6 MB); separated tracks are never written to storage.
+- **Minimal network use:** The `INTERNET` permission is exclusively used when the user explicitly requests downloading the optional Spleeter 2-stems FP16 ONNX model (~38 MB) from an allow-listed HTTPS host with SHA-256 verification.
+
+## 2. Everyday Music Player Features
+- **Default Original Audio Mode:** On first install, playback starts in normal `Original` mode (direct bypass with no separation DSP overhead). When changed to `Instrumental` or `Vocals only`, the selected mode persists across songs until changed again.
+- **Automatic Multiple Queues:** Up to 20 Room-persisted independent queues keyed by playback source (folder, album, artist, playlist, search, or all songs). Switching sources saves the exact track and millisecond position of the outgoing queue.
+- **Queue & Playlist Management:**
+  - Drag-and-drop reordering on both queues and user playlists.
+  - Long-press multi-select across Songs, Folders, Albums, Artists, and Queues.
+  - "Play next in queue", duplicate removal, save queue as playlist, and batch removal.
+  - Unified playlist membership dialog with Add/Remove tabs, membership counts, and inline playlist creation.
+  - Smart playlists: Favorites, Most played, Recently played, Recently added, All songs.
+- **Accurate Artwork & Smart Metadata:**
+  - Per-track artwork resolution (`MediaMetadataRetriever` embedded art -> folder cover image -> MediaStore thumbnail), fixing Android `album_id` collisions.
+  - Fullscreen artwork viewer with lossless download to `Pictures/OffVocal`.
+  - Smart multi-artist splitting (splits on `,`, `;`, `/`, `feat.`, `ft.`, `featuring`, `vs.` while preserving band names containing `&` or Spanish `y`).
+- **Audio & Lyrics Utilities:**
+  - Local `.lrc` synced lyrics (tap line to seek) and embedded ID3v2 `USLT` lyrics.
+  - Pitch transposition (`-12` to `+12` semitones) and independent speed control (`0.5x` to `2.0x`).
+  - A–B loop practice markers.
+  - Smooth crossfade (`0`, `2`, `4`, `6` seconds) and RMS volume leveling.
+  - Sleep timer by minutes, end of current track, or number of remaining tracks.
+- **Home-Screen Widget & Media Notification:**
+  - Native wallpaper-backed widget configuration screen (`reconfigurable`, accessible when adding or long-pressing the widget).
+  - Theme styles: Light, Dark, Match System, and Album-Cover Adaptive (dominant color extraction with automatic foreground contrast).
+  - Configurable transparency (`0%–100%`), capsule vs rounded corners, and visibility toggles for album cover, karaoke button, and favorite toggle.
+  - Optional quick Karaoke toggle directly in the Android media notification and lock screen.
+
+## 3. Backup, Migration & Interoperability
+- **Musicolet `.zip` Backup Import:** Directly parses Musicolet backup archives — decrypts `.mpl` playlists, extracts total play counts and last-played timestamps from `DB_SONGS_LOG`, and imports monthly (`PCs_M_YYYY.m`) and annual (`PCs_Y_YYYY`) play histories into OffVocal's local Room database.
+- **Playlist Formats:** Imports `.m3u`, `.m3u8`, and standalone `.mpl` files; exports standard `.m3u8` playlists.
+- **OffVocal Open JSON Backup:** Exports and restores playlists, favorites, play counts, timestamped play history, and app preferences in a human-readable JSON file.
+
+## 4. Local Listening Statistics & Recaps
+- Stored 100% locally in Room SQLite (`play_history` and `track_stats`).
+- Anti-skip qualification: records a play only after >= 30 seconds of real listening (or >= 50% on tracks shorter than 60 seconds).
+- Period filters: Last 7 days, By Month (with selector across past months), By Year, and All Time.
+- Generates `1080x1520` PNG recap posters featuring top-5 tracks with per-track album cover thumbnails and top-5 artists with listening-time bars; displays a fullscreen preview before choosing Download or Share.
+- Full history export in open **CSV** and **JSON** formats.
+
+## 5. On-Device AI Vocal Separation Engine
+- **Decoding:** `MediaExtractor` + `MediaCodec` -> stereo 44.1 kHz PCM.
+- **Spectral Analysis:** Continuous STFT (4096 FFT / 1024 hop) with overlap-add iSTFT synthesis.
+- **Neural Inference:** Spleeter 2-stems FP16 (`onnxruntime-android`), 4D input tensor `[2, 1, 512, 1024]`, soft Wiener mask (`beta = 1.25`), 2-frame crossfade between chunks, sub-bass preservation (`65–95 Hz`), and high-frequency stereo extension (`>11 kHz`).
+- **RTF Safety & Fallback:** Measures Real-Time Factor during warm-up and auto-selects read-ahead buffer (`1.0 s`, `1.8 s`, `3.0 s`, `4.5 s`). Automatically degrades to lightweight Mid/Side stereo vocal separation on CPUs that cannot sustain real-time neural inference.
+- **Buffer:** Bounded `StemRingBuffer` in RAM (max 8 seconds / ~5.6 MB) + soft limiter.
+
+## 6. Requirements & Tech Stack
+- **Minimum Android:** Android 8.0 (API 26)
+- **Target / Compile SDK:** API 35 (Android 15)
+- **ABIs:** `arm64-v8a`, `armeabi-v7a`
+- **APK Size:** ~33 MB release APK (R8 minified & resource-shrunk), ~22–25 MB installed on 64-bit devices.
+- **Stack:** Kotlin 2.0, Gradle 8.10.2 (Kotlin DSL), Jetpack Compose, Material 3, Room (KSP), DataStore Preferences, Coil, `MediaSessionCompat`, ONNX Runtime Android.

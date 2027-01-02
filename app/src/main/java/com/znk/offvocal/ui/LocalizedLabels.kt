@@ -1,6 +1,7 @@
 package com.znk.offvocal.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.znk.offvocal.R
 import com.znk.offvocal.domain.model.AudioEngineBackend
@@ -36,10 +37,25 @@ fun LatencyPreset.localizedLabel(): String = when (this) {
 }
 
 @Composable
+fun LatencyPreset.localizedDescription(): String = when (this) {
+    LatencyPreset.SHORT_DELAY -> stringResource(R.string.preset_short_delay_desc)
+    LatencyPreset.BALANCED -> stringResource(R.string.preset_balanced_desc)
+    LatencyPreset.LIGHT_CPU -> stringResource(R.string.preset_light_cpu_desc)
+    LatencyPreset.LONG_BUFFER -> stringResource(R.string.preset_long_buffer_desc)
+}
+
+@Composable
 fun AudioEngineBackend.localizedLabel(): String = when (this) {
     AudioEngineBackend.BYPASS -> stringResource(R.string.backend_bypass)
     AudioEngineBackend.SPLEETER_ONNX -> stringResource(R.string.backend_spleeter)
     AudioEngineBackend.STEREO_FALLBACK -> stringResource(R.string.backend_stereo_fallback)
+}
+
+@Composable
+fun AudioEngineBackend.localizedPlainLabel(): String = when (this) {
+    AudioEngineBackend.BYPASS -> stringResource(R.string.processing_original)
+    AudioEngineBackend.SPLEETER_ONNX -> stringResource(R.string.processing_ai)
+    AudioEngineBackend.STEREO_FALLBACK -> stringResource(R.string.processing_fast_stereo)
 }
 
 @Composable
@@ -56,4 +72,5 @@ fun SleepTimerState.localizedBadge(): String? = when (this) {
     SleepTimerState.Off -> null
     SleepTimerState.EndOfTrack -> stringResource(R.string.player_sleep_badge_end)
     is SleepTimerState.RemainingMinutes -> stringResource(R.string.player_sleep_badge_min, minutes)
+    is SleepTimerState.RemainingTracks -> pluralStringResource(R.plurals.sleep_tracks_badge, count, count)
 }

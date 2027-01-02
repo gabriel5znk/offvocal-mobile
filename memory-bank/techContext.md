@@ -5,7 +5,7 @@
 - **Java:** Usar `JAVA_HOME=/opt/jdk-21.0.7+6` para Gradle (el OpenJDK `17.0.21.1` de Debian sufrió un `SIGSEGV` nativo en `LinkResolver::runtime_resolve_virtual_method` al ejecutar el daemon).
 - **Android SDK:** `/home/zinko/Android/Sdk` (`platforms/android-34`, `platforms/android-35`, `build-tools/34.0.0`, `35.0.0`, `35.0.1`).
 - **Directorio del proyecto:** `/home/zinko/publico/offvocal-mobile`
-- **Repositorio GitHub:** `https://github.com/gabriel5znk/offvocal-mobile` (SSH: `git@github.com:gabriel5znk/offvocal-mobile.git`, tag actual: `v0.2.1`, `versionCode = 3`)
+- **Repositorio GitHub:** `https://github.com/gabriel5znk/offvocal-mobile` (SSH: `git@github.com:gabriel5znk/offvocal-mobile.git`, tag actual: `v0.3.0`, `versionCode = 4`)
 - **GitHub Pages:** `https://gabriel5znk.github.io/offvocal-mobile/` (desplegado por `.github/workflows/pages.yml` con validación de APK y `apk-meta.json`; etiquetas `v*` habilitadas en el entorno `github-pages`).
 - **Firma de release:** keystore PKCS12 local en `/home/zinko/keystores/offvocal-release.jks` (alias `offvocal`, `CN=gabriel5znk`, SHA-256 `364d63bc156b093bb4b9fa4dbd6a2dfaa653325aa87f61eeb529fe5da3e6f1f4`), credenciales locales en `keystore.properties` (ignorado por Git, `chmod 600`) o variables de entorno `OFFVOCAL_KEYSTORE_*` (plantilla en `keystore.properties.example`).
 
@@ -36,6 +36,6 @@
 ## Restricciones y convenciones
 - Regla global: no ejecutar comandos `git` sin autorización explícita; sin emojis en código, UI ni documentación.
 - Regla visual: cumplir [SKILL.md](../.agents/skills/evitar-ai-slop-web/SKILL.md) en todas las pantallas de Compose.
-- **Internacionalización:** Android string resources con inglés como respaldo universal (`app/src/main/res/values/strings.xml`) y español (`app/src/main/res/values-es/strings.xml`), paridad de `211` cadenas y `6` plurales; `docs/app.js` con diccionario `EN`/`ES` persistido en `localStorage`.
+- **Internacionalización:** Android string resources con inglés como respaldo universal (`app/src/main/res/values/strings.xml`) y español (`app/src/main/res/values-es/strings.xml`), paridad de `337` cadenas y `13` plurales; `docs/app.js` con diccionario `EN`/`ES` persistido en `localStorage`.
 - Referencia del proyecto hermano: `/home/zinko/publico/offvocal`.
 - Cambios futuros de código deben registrarse en changelog según `.agents/rules/control-de-versiones-y-changelog.md`.

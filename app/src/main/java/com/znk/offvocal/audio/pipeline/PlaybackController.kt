@@ -9,6 +9,7 @@ import com.znk.offvocal.audio.dsp.StereoFallbackSeparator
 import com.znk.offvocal.audio.dsp.StereoPitchShifter
 import com.znk.offvocal.audio.dsp.StreamingStereoResampler
 import com.znk.offvocal.audio.output.AudioTrackOutput
+import com.znk.offvocal.data.library.StatsAggregator
 import com.znk.offvocal.data.models.ModelCatalog
 import com.znk.offvocal.data.models.ModelManager
 import com.znk.offvocal.domain.model.AudioEngineBackend
@@ -37,6 +38,14 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.sqrt
 
+data class ListeningSessionRecord(
+    val track: Track,
+    val startedAtMs: Long,
+    val listenedMs: Long,
+    val completed: Boolean,
+    val dominantMode: SeparationMode
+)
+
 /**
  * Semi-real-time audio playback engine for local files.
  * Decodes ahead into a bounded RAM StemRingBuffer without caching stems to disk.
@@ -44,7 +53,9 @@ import kotlin.math.sqrt
 class PlaybackController(
     private val context: Context,
     private val queueManager: QueueManager,
-    private val modelManager: ModelManager
+    private val modelManager: ModelManager,
+    private val onPlayQualified: (suspend (Track) -> Unit)? = null,
+    private val onSessionCompleted: (suspend (ListeningSessionRecord) -> Unit)? = null
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val sampleRate = ModelCatalog.MODEL_SAMPLE_RATE
@@ -63,8 +74,23 @@ class PlaybackController(
     private var producerJob: Job? = null
     private var sleepTimerJob: Job? = null
 
+    // Listening session telemetry (100% local, avoids counting quick skips)
+    private val sessionLock = Any()
+    private var activeSessionTrack: Track? = null
+    private var activeSessionStartWallMs: Long = 0L
+    private var activeSessionListenedMs: Long = 0L
+    private var activeSessionInstrumentalMs: Long = 0L
+    private var activeSessionVocalMs: Long = 0L
+    private var activeSessionQualified: Boolean = false
+
     @Volatile
-    private var stopAfterCurrentTrack: Boolean = false
+    private var remainingSleepTracks: Int = 0
+
+    @Volatile
+    private var abLoopStartMs: Long? = null
+
+    @Volatile
+    private var abLoopEndMs: Long? = null
 
     @Volatile
     private var sessionToken: Long = 0L
@@ -105,6 +131,7 @@ class PlaybackController(
     fun updatePreferences(prefs: KaraokePreferences) {
         val oldPreset = currentPrefs.latencyPreset
         val oldPreferAi = currentPrefs.preferAiModel
+        val oldSpeed = currentPrefs.playbackSpeed
         currentPrefs = prefs
         if (prefs.latencyPreset != oldPreset) {
             activePreset = prefs.latencyPreset
@@ -116,6 +143,9 @@ class PlaybackController(
             spleeterLoadAttempted = false
             spleeterFallbackReason = null
         }
+        if (prefs.playbackSpeed != oldSpeed) {
+            audioOutput.setPlaybackSpeed(prefs.playbackSpeed)
+        }
     }
 
     fun setActiveQueue(queueId: Long, shuffleEnabled: Boolean, repeatMode: RepeatMode) {
@@ -123,13 +153,67 @@ class PlaybackController(
         _state.update { it.copy(shuffleEnabled = shuffleEnabled, repeatMode = repeatMode) }
     }
 
+    suspend fun saveActiveQueuePositionNow() {
+        val qId = activeQueueId
+        val itemId = activeItemId
+        val pos = _state.value.positionMs
+        if (qId > 0L && itemId != null && itemId > 0L) {
+            queueManager.updatePosition(qId, itemId, pos)
+        }
+    }
+
+    fun loadQueuePosition(
+        queueId: Long,
+        itemId: Long,
+        track: Track,
+        positionMs: Long,
+        autoPlay: Boolean
+    ) {
+        if (autoPlay) {
+            playTrack(queueId, itemId, track, positionMs)
+            return
+        }
+        flushListeningSession(reachedEof = false)
+        activeQueueId = queueId
+        activeItemId = itemId
+        sessionToken++
+        stopLoops()
+        isPaused = true
+        abLoopStartMs = null
+        abLoopEndMs = null
+        startOffsetMs = positionMs.coerceAtLeast(0L)
+        consumedFrames = 0L
+        producerEof = false
+        pendingSeekMs = null
+        stemRing.clear()
+        audioOutput.flush()
+        _state.update {
+            it.copy(
+                currentTrack = track,
+                currentItemId = itemId,
+                isPlaying = false,
+                isBuffering = false,
+                positionMs = startOffsetMs,
+                durationMs = track.durationMs,
+                errorMessage = null,
+                abLoopStartMs = null,
+                abLoopEndMs = null
+            )
+        }
+    }
+
     fun playTrack(queueId: Long, itemId: Long, track: Track, startPositionMs: Long = 0L) {
+        flushListeningSession(reachedEof = false)
+        beginListeningSession(track)
+
         activeQueueId = queueId
         activeItemId = itemId
         val token = ++sessionToken
         stopLoops()
 
         isPaused = false
+        abLoopStartMs = null
+        abLoopEndMs = null
         startOffsetMs = startPositionMs.coerceAtLeast(0L)
         consumedFrames = 0L
         producerEof = false
@@ -143,6 +227,7 @@ class PlaybackController(
         fallbackSeparator.reset()
         spleeterEngine?.reset()
         audioOutput.flush()
+        audioOutput.setPlaybackSpeed(currentPrefs.playbackSpeed)
 
         _state.update {
             it.copy(
@@ -152,11 +237,88 @@ class PlaybackController(
                 isBuffering = true,
                 positionMs = startOffsetMs,
                 durationMs = track.durationMs,
-                errorMessage = null
+                errorMessage = null,
+                abLoopStartMs = null,
+                abLoopEndMs = null
             )
         }
 
         startPlaybackLoops(track, startOffsetMs, token)
+    }
+
+    private fun beginListeningSession(track: Track) {
+        synchronized(sessionLock) {
+            activeSessionTrack = track
+            activeSessionStartWallMs = System.currentTimeMillis()
+            activeSessionListenedMs = 0L
+            activeSessionInstrumentalMs = 0L
+            activeSessionVocalMs = 0L
+            activeSessionQualified = false
+        }
+    }
+
+    private fun recordListenedChunk(deltaMs: Long, mode: SeparationMode) {
+        if (deltaMs <= 0L) return
+        var newlyQualifiedTrack: Track? = null
+        synchronized(sessionLock) {
+            val t = activeSessionTrack ?: return
+            activeSessionListenedMs += deltaMs
+            when (mode) {
+                SeparationMode.INSTRUMENTAL -> activeSessionInstrumentalMs += deltaMs
+                SeparationMode.VOCAL_FOCUS -> activeSessionVocalMs += deltaMs
+                SeparationMode.FULL_MIX -> Unit
+            }
+            if (!activeSessionQualified) {
+                val threshold = StatsAggregator.qualificationThresholdMs(t.durationMs)
+                if (activeSessionListenedMs >= threshold) {
+                    activeSessionQualified = true
+                    newlyQualifiedTrack = t
+                }
+            }
+        }
+        val qualified = newlyQualifiedTrack
+        if (qualified != null && onPlayQualified != null) {
+            scope.launch {
+                runCatching { onPlayQualified.invoke(qualified) }
+            }
+        }
+    }
+
+    private fun flushListeningSession(reachedEof: Boolean) {
+        val record: ListeningSessionRecord? = synchronized(sessionLock) {
+            val t = activeSessionTrack ?: return@synchronized null
+            val listened = activeSessionListenedMs
+            val instMs = activeSessionInstrumentalMs
+            val vocMs = activeSessionVocalMs
+            val started = activeSessionStartWallMs
+            val threshold = StatsAggregator.qualificationThresholdMs(t.durationMs)
+            activeSessionTrack = null
+            activeSessionListenedMs = 0L
+            activeSessionInstrumentalMs = 0L
+            activeSessionVocalMs = 0L
+            activeSessionQualified = false
+
+            if (listened < threshold) return@synchronized null
+            val completed = reachedEof || (t.durationMs > 0L && listened >= (t.durationMs * 0.8).toLong())
+            val dominantMode = when {
+                instMs + vocMs >= listened / 2L -> {
+                    if (instMs >= vocMs) SeparationMode.INSTRUMENTAL else SeparationMode.VOCAL_FOCUS
+                }
+                else -> SeparationMode.FULL_MIX
+            }
+            ListeningSessionRecord(
+                track = t,
+                startedAtMs = started,
+                listenedMs = listened,
+                completed = completed,
+                dominantMode = dominantMode
+            )
+        }
+        if (record != null && onSessionCompleted != null) {
+            scope.launch {
+                runCatching { onSessionCompleted.invoke(record) }
+            }
+        }
     }
 
     fun togglePlayPause() {
@@ -180,6 +342,7 @@ class PlaybackController(
             persistPosition()
         } else {
             audioOutput.ensureStarted()
+            audioOutput.setPlaybackSpeed(currentPrefs.playbackSpeed)
         }
         _state.update { it.copy(isPlaying = !isPaused, errorMessage = null) }
     }
@@ -202,6 +365,45 @@ class PlaybackController(
         _state.update { it.copy(positionMs = target, isBuffering = !isPaused) }
     }
 
+    fun toggleAbLoop() {
+        val stateVal = _state.value
+        if (stateVal.currentTrack == null) return
+        val start = abLoopStartMs
+        val end = abLoopEndMs
+        when {
+            start == null -> {
+                val pos = stateVal.positionMs.coerceAtLeast(0L)
+                abLoopStartMs = pos
+                abLoopEndMs = null
+                _state.update { it.copy(abLoopStartMs = pos, abLoopEndMs = null) }
+            }
+            end == null -> {
+                val pos = stateVal.positionMs
+                val minEnd = (start + 1_000L).coerceAtMost(stateVal.durationMs.coerceAtLeast(start + 1_000L))
+                val resolvedStart: Long
+                val resolvedEnd: Long
+                if (pos < start) {
+                    resolvedStart = pos
+                    resolvedEnd = maxOf(start, pos + 1_000L)
+                } else {
+                    resolvedStart = start
+                    resolvedEnd = maxOf(pos, minEnd)
+                }
+                abLoopStartMs = resolvedStart
+                abLoopEndMs = resolvedEnd
+                _state.update { it.copy(abLoopStartMs = resolvedStart, abLoopEndMs = resolvedEnd) }
+                seekTo(resolvedStart)
+            }
+            else -> clearAbLoop()
+        }
+    }
+
+    fun clearAbLoop() {
+        abLoopStartMs = null
+        abLoopEndMs = null
+        _state.update { it.copy(abLoopStartMs = null, abLoopEndMs = null) }
+    }
+
     fun skipNext(ignoreRepeatOne: Boolean = true) {
         if (activeQueueId <= 0L) return
         scope.launch {
@@ -210,6 +412,7 @@ class PlaybackController(
                 queueManager.updatePosition(activeQueueId, next.itemId, 0L)
                 playTrack(activeQueueId, next.itemId, next.track, 0L)
             } else {
+                flushListeningSession(reachedEof = false)
                 pause()
             }
         }
@@ -247,20 +450,25 @@ class PlaybackController(
         }
     }
 
-    fun setSleepAtEndOfTrack() {
+    fun setSleepAtEndOfTrack() = setSleepAfterTracks(1)
+
+    fun setSleepAfterTracks(count: Int) {
         cancelSleepTimer()
-        stopAfterCurrentTrack = true
-        _state.update { it.copy(sleepTimer = SleepTimerState.EndOfTrack) }
+        if (count <= 0) return
+        remainingSleepTracks = count
+        val timerState = if (count == 1) SleepTimerState.EndOfTrack else SleepTimerState.RemainingTracks(count)
+        _state.update { it.copy(sleepTimer = timerState) }
     }
 
     fun cancelSleepTimer() {
         sleepTimerJob?.cancel()
         sleepTimerJob = null
-        stopAfterCurrentTrack = false
+        remainingSleepTracks = 0
         _state.update { it.copy(sleepTimer = SleepTimerState.Off) }
     }
 
     fun release() {
+        flushListeningSession(reachedEof = false)
         cancelSleepTimer()
         persistPosition()
         sessionToken++
@@ -303,7 +511,6 @@ class PlaybackController(
                 vocalsFile = modelManager.getFile(ModelCatalog.SPLEETER_VOCALS)
             )
             val singleInfSec = engine.initialize()
-            // Auto-select the lowest-latency preset that sustains real-time on this CPU
             val ordered = LatencyPreset.ordered
             val startIdx = ordered.indexOf(activePreset).coerceAtLeast(0)
             var chosen: LatencyPreset? = null
@@ -520,6 +727,8 @@ class PlaybackController(
             var lastPersistMs = System.currentTimeMillis()
             var lastUiPosUpdateMs = 0L
             var prebuffered = false
+            var normGain = 1.0f
+            val applyFadeIn = startMs == 0L
 
             while (isActive && sessionToken == token) {
                 if (isPaused) {
@@ -549,16 +758,33 @@ class PlaybackController(
                     prebuffered = true
                     _state.update { it.copy(isBuffering = false) }
                     audioOutput.ensureStarted()
+                    audioOutput.setPlaybackSpeed(currentPrefs.playbackSpeed)
                 }
 
                 val read = stemRing.readInto(instL, instR, vocL, vocR, blockFrames)
                 if (read == 0) {
                     if (producerEof) {
-                        if (stopAfterCurrentTrack) {
-                            stopAfterCurrentTrack = false
+                        val loopStart = abLoopStartMs
+                        val loopEnd = abLoopEndMs
+                        if (loopStart != null && loopEnd != null) {
+                            seekTo(loopStart)
+                            continue
+                        }
+                        flushListeningSession(reachedEof = true)
+                        if (remainingSleepTracks == 1) {
+                            remainingSleepTracks = 0
                             _state.update { it.copy(sleepTimer = SleepTimerState.Off) }
                             pause()
                         } else {
+                            if (remainingSleepTracks > 1) {
+                                remainingSleepTracks -= 1
+                                val nextTimer = if (remainingSleepTracks == 1) {
+                                    SleepTimerState.EndOfTrack
+                                } else {
+                                    SleepTimerState.RemainingTracks(remainingSleepTracks)
+                                }
+                                _state.update { it.copy(sleepTimer = nextTimer) }
+                            }
                             skipNext(ignoreRepeatOne = false)
                         }
                         break
@@ -589,9 +815,60 @@ class PlaybackController(
                     pitchShifter.processInPlace(outInterleaved, read, prefs.pitchSemitones)
                 }
 
+                // Soft ReplayGain-style RMS volume leveling (Musicolet Pro feature, free in OffVocal)
+                if (prefs.volumeNormalization) {
+                    var blockSq = 0.0
+                    val sampleCount = read * 2
+                    for (i in 0 until sampleCount) {
+                        val s = outInterleaved[i]
+                        blockSq += s * s
+                    }
+                    val blockRms = sqrt(blockSq / sampleCount.coerceAtLeast(1)).toFloat()
+                    if (blockRms > 0.004f) {
+                        val desiredGain = (0.18f / blockRms).coerceIn(0.35f, 2.2f)
+                        normGain += (desiredGain - normGain) * 0.04f
+                    }
+                    for (i in 0 until sampleCount) {
+                        val scaled = outInterleaved[i] * normGain
+                        outInterleaved[i] = kotlin.math.tanh(scaled.toDouble()).toFloat() * 0.97f
+                    }
+                } else {
+                    normGain = 1.0f
+                }
+
+                // Smooth crossfade envelope at track start/end when enabled
+                val fadeMs = prefs.crossfadeSec * 1000L
+                val blockPosMs = startOffsetMs + (consumedFrames * 1000L / sampleRate)
+                if (fadeMs > 0L && track.durationMs > fadeMs * 2L) {
+                    var env = 1.0f
+                    if (applyFadeIn && blockPosMs < fadeMs) {
+                        env = (blockPosMs.toFloat() / fadeMs.toFloat()).coerceIn(0.05f, 1.0f)
+                    } else if (abLoopEndMs == null) {
+                        val remMs = track.durationMs - blockPosMs
+                        if (remMs in 0L until fadeMs) {
+                            env = (remMs.toFloat() / fadeMs.toFloat()).coerceIn(0.02f, 1.0f)
+                        }
+                    }
+                    if (env < 0.999f) {
+                        for (i in 0 until read * 2) {
+                            outInterleaved[i] *= env
+                        }
+                    }
+                }
+
                 audioOutput.write(outInterleaved, read * 2)
                 consumedFrames += read
+                val chunkMs = (read * 1000L / sampleRate)
+                recordListenedChunk(chunkMs, prefs.mode)
                 val posMs = startOffsetMs + (consumedFrames * 1000L / sampleRate)
+
+                // A-B repeat loop boundary check
+                val loopStart = abLoopStartMs
+                val loopEnd = abLoopEndMs
+                if (loopStart != null && loopEnd != null && posMs >= loopEnd) {
+                    seekTo(loopStart)
+                    continue
+                }
 
                 val now = System.currentTimeMillis()
                 if (now - lastUiPosUpdateMs >= 150L) {

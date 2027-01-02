@@ -2,6 +2,7 @@ package com.znk.offvocal.data.db
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
@@ -14,6 +15,8 @@ data class QueueWithCount(
     val shuffleEnabled: Boolean,
     val repeatMode: String,
     val isActive: Boolean,
+    val sourceKey: String?,
+    val currentTrackTitle: String?,
     val trackCount: Int
 )
 
@@ -23,11 +26,18 @@ data class PlaylistWithCount(
     val trackCount: Int
 )
 
+data class PlaylistMembershipRow(
+    val playlistId: Long,
+    val mediaStoreId: Long
+)
+
 @Dao
 interface QueueDao {
     @Query(
         """
         SELECT q.id, q.name, q.currentItemId, q.positionMs, q.shuffleEnabled, q.repeatMode, q.isActive,
+               q.sourceKey,
+               (SELECT qi2.title FROM queue_items qi2 WHERE qi2.id = q.currentItemId LIMIT 1) AS currentTrackTitle,
                COUNT(qi.id) AS trackCount
         FROM queues q
         LEFT JOIN queue_items qi ON qi.queueId = q.id
@@ -46,6 +56,9 @@ interface QueueDao {
     @Query("SELECT * FROM queues WHERE isActive = 1 LIMIT 1")
     suspend fun getActiveQueue(): QueueEntity?
 
+    @Query("SELECT * FROM queues WHERE sourceKey = :sourceKey LIMIT 1")
+    suspend fun getQueueBySourceKey(sourceKey: String): QueueEntity?
+
     @Insert
     suspend fun insertQueue(queue: QueueEntity): Long
 
@@ -57,6 +70,9 @@ interface QueueDao {
 
     @Query("UPDATE queues SET name = :name, updatedAt = :now WHERE id = :queueId")
     suspend fun renameQueue(queueId: Long, name: String, now: Long = System.currentTimeMillis())
+
+    @Query("UPDATE queues SET name = :name, sourceKey = :sourceKey, updatedAt = :now WHERE id = :queueId")
+    suspend fun updateQueueIdentity(queueId: Long, name: String, sourceKey: String?, now: Long = System.currentTimeMillis())
 
     @Query("UPDATE queues SET currentItemId = :itemId, positionMs = :positionMs, updatedAt = :now WHERE id = :queueId")
     suspend fun updatePlaybackPosition(queueId: Long, itemId: Long?, positionMs: Long, now: Long = System.currentTimeMillis())
@@ -88,6 +104,9 @@ interface QueueDao {
     @Query("DELETE FROM queue_items WHERE id = :itemId")
     suspend fun deleteItem(itemId: Long)
 
+    @Query("DELETE FROM queue_items WHERE id IN (:itemIds)")
+    suspend fun deleteItems(itemIds: List<Long>)
+
     @Query("DELETE FROM queue_items WHERE queueId = :queueId")
     suspend fun clearQueueItems(queueId: Long)
 }
@@ -104,6 +123,9 @@ interface PlaylistDao {
         """
     )
     fun observePlaylists(): Flow<List<PlaylistWithCount>>
+
+    @Query("SELECT playlistId, mediaStoreId FROM playlist_items")
+    fun observeAllMemberships(): Flow<List<PlaylistMembershipRow>>
 
     @Query("SELECT * FROM playlists WHERE id = :playlistId LIMIT 1")
     suspend fun getPlaylist(playlistId: Long): PlaylistEntity?
@@ -123,6 +145,9 @@ interface PlaylistDao {
     @Query("SELECT * FROM playlist_items WHERE playlistId = :playlistId ORDER BY sortOrder ASC")
     suspend fun getPlaylistItems(playlistId: Long): List<PlaylistItemEntity>
 
+    @Query("SELECT mediaStoreId FROM playlist_items WHERE playlistId = :playlistId")
+    suspend fun getExistingMediaStoreIds(playlistId: Long): List<Long>
+
     @Query("SELECT COALESCE(MAX(sortOrder), -1) FROM playlist_items WHERE playlistId = :playlistId")
     suspend fun getMaxSortOrder(playlistId: Long): Int
 
@@ -134,4 +159,69 @@ interface PlaylistDao {
 
     @Query("DELETE FROM playlist_items WHERE id = :itemId")
     suspend fun deleteItem(itemId: Long)
+
+    @Query("DELETE FROM playlist_items WHERE playlistId = :playlistId AND mediaStoreId IN (:mediaStoreIds)")
+    suspend fun deleteTracksFromPlaylist(playlistId: Long, mediaStoreIds: List<Long>)
+}
+
+@Dao
+interface LibraryMetaDao {
+    @Query("SELECT mediaStoreId FROM favorite_tracks ORDER BY addedAt DESC")
+    fun observeFavoriteIds(): Flow<List<Long>>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM favorite_tracks WHERE mediaStoreId = :mediaStoreId)")
+    suspend fun isFavorite(mediaStoreId: Long): Boolean
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertFavorite(entity: FavoriteTrackEntity)
+
+    @Query("DELETE FROM favorite_tracks WHERE mediaStoreId = :mediaStoreId")
+    suspend fun deleteFavorite(mediaStoreId: Long)
+
+    @Query("SELECT * FROM track_stats ORDER BY lastPlayedAt DESC")
+    fun observeTrackStats(): Flow<List<TrackStatsEntity>>
+
+    @Query("SELECT * FROM track_stats WHERE mediaStoreId = :mediaStoreId LIMIT 1")
+    suspend fun getTrackStats(mediaStoreId: Long): TrackStatsEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertTrackStats(entity: TrackStatsEntity)
+
+    @Insert
+    suspend fun insertPlayHistory(entry: PlayHistoryEntity): Long
+
+    @Insert
+    suspend fun insertPlayHistoryBatch(entries: List<PlayHistoryEntity>)
+
+    @Query("SELECT * FROM play_history ORDER BY playedAt DESC")
+    fun observePlayHistory(): Flow<List<PlayHistoryEntity>>
+
+    @Query("SELECT * FROM play_history ORDER BY playedAt DESC")
+    suspend fun getAllPlayHistory(): List<PlayHistoryEntity>
+
+    @Query("DELETE FROM play_history")
+    suspend fun clearPlayHistory()
+
+    @Query("DELETE FROM track_stats")
+    suspend fun clearTrackStats()
+
+    suspend fun toggleFavorite(mediaStoreId: Long, now: Long = System.currentTimeMillis()): Boolean {
+        return if (isFavorite(mediaStoreId)) {
+            deleteFavorite(mediaStoreId)
+            false
+        } else {
+            insertFavorite(FavoriteTrackEntity(mediaStoreId = mediaStoreId, addedAt = now))
+            true
+        }
+    }
+
+    suspend fun recordTrackPlayed(mediaStoreId: Long, now: Long = System.currentTimeMillis()) {
+        val current = getTrackStats(mediaStoreId)
+        val updated = TrackStatsEntity(
+            mediaStoreId = mediaStoreId,
+            playCount = (current?.playCount ?: 0) + 1,
+            lastPlayedAt = now
+        )
+        upsertTrackStats(updated)
+    }
 }

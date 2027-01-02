@@ -16,6 +16,16 @@ class PlaylistRepository(private val playlistDao: PlaylistDao) {
         }
     }
 
+    fun observePlaylistMemberships(): Flow<Map<Long, Set<Long>>> {
+        return playlistDao.observeAllMemberships().map { rows ->
+            val result = HashMap<Long, MutableSet<Long>>()
+            for (row in rows) {
+                result.getOrPut(row.playlistId) { HashSet() }.add(row.mediaStoreId)
+            }
+            result
+        }
+    }
+
     fun observePlaylistTracks(playlistId: Long): Flow<List<Pair<Long, Track>>> {
         return playlistDao.observePlaylistItems(playlistId).map { items ->
             items.map { item -> item.id to item.toTrack() }
@@ -42,10 +52,23 @@ class PlaylistRepository(private val playlistDao: PlaylistDao) {
         playlistDao.deletePlaylist(playlistId)
     }
 
-    suspend fun addTracks(playlistId: Long, tracks: List<Track>) {
+    suspend fun addTracks(playlistId: Long, tracks: List<Track>, skipDuplicates: Boolean = true) {
         if (tracks.isEmpty()) return
+        val existingIds = if (skipDuplicates) {
+            playlistDao.getExistingMediaStoreIds(playlistId).toHashSet()
+        } else {
+            emptySet()
+        }
+        val uniqueNew = ArrayList<Track>(tracks.size)
+        val seenInBatch = HashSet<Long>(tracks.size)
+        for (track in tracks) {
+            if (skipDuplicates && (track.id in existingIds || !seenInBatch.add(track.id))) continue
+            uniqueNew.add(track)
+        }
+        if (uniqueNew.isEmpty()) return
+
         val maxSort = playlistDao.getMaxSortOrder(playlistId)
-        val entities = tracks.mapIndexed { idx, track ->
+        val entities = uniqueNew.mapIndexed { idx, track ->
             PlaylistItemEntity(
                 playlistId = playlistId,
                 mediaStoreId = track.id,
@@ -61,6 +84,29 @@ class PlaylistRepository(private val playlistDao: PlaylistDao) {
             )
         }
         playlistDao.insertItems(entities)
+    }
+
+    suspend fun addTracksToPlaylists(playlistIds: Collection<Long>, tracks: List<Track>) {
+        if (playlistIds.isEmpty() || tracks.isEmpty()) return
+        for (playlistId in playlistIds) {
+            addTracks(playlistId, tracks, skipDuplicates = true)
+        }
+    }
+
+    suspend fun removeTracksFromPlaylists(playlistIds: Collection<Long>, mediaStoreIds: List<Long>) {
+        if (playlistIds.isEmpty() || mediaStoreIds.isEmpty()) return
+        val distinctIds = mediaStoreIds.distinct()
+        for (playlistId in playlistIds) {
+            // Chunk to stay safely below SQLite's 999 bind-parameter limit.
+            distinctIds.chunked(500).forEach { chunk ->
+                playlistDao.deleteTracksFromPlaylist(playlistId, chunk)
+            }
+            val remaining = playlistDao.getPlaylistItems(playlistId).sortedBy { it.sortOrder }
+                .mapIndexed { idx, item -> item.copy(sortOrder = idx) }
+            if (remaining.isNotEmpty()) {
+                playlistDao.updateItems(remaining)
+            }
+        }
     }
 
     suspend fun removeItem(itemId: Long) {

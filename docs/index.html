@@ -1,15 +1,169 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="dark">
-  <meta id="meta-description" name="description" content="OffVocal Mobile: local Android music player with 100% on-device semi-real-time vocal separation and zero stem disk caching.">
-  <title>OffVocal Mobile — Local music player and vocal separation</title>
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <meta name="author" content="gabriel5znk">
+  <meta id="meta-description" name="description" content="OffVocal Mobile is a free, open-source, lightweight offline Android music player with on-device AI vocal separation. Zero ads, zero telemetry, zero paywalls, automatic multi-queues, Musicolet backup import, local recaps, and customizable widgets.">
+  <meta name="keywords" content="offline Android music player, open source music player Android, Musicolet alternative, local vocal remover Android, AI karaoke player offline, Spleeter ONNX Android, no ads MP3 player, no telemetry music player, multi-queue music player, M3U player Android">
+  <title>OffVocal Mobile — Open-Source Offline Android Music Player &amp; Local AI Vocal Separator</title>
+  <link rel="canonical" href="https://gabriel5znk.github.io/offvocal-mobile/">
+  <link rel="alternate" type="text/plain" href="./llms.txt" title="LLMs concise documentation">
+  <link rel="alternate" type="text/plain" href="./llms-full.txt" title="LLMs full documentation">
+
+  <!-- Open Graph / Social -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="OffVocal Mobile">
+  <meta property="og:url" content="https://gabriel5znk.github.io/offvocal-mobile/">
+  <meta id="og-title" property="og:title" content="OffVocal Mobile — Open-Source Offline Music Player &amp; Local AI Karaoke for Android">
+  <meta id="og-description" property="og:description" content="Lightweight, 100% free, zero-telemetry Android music player with automatic multi-queues, Musicolet .zip/.mpl/.m3u import, local listening recaps, and on-device RAM vocal separation.">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="es_ES">
+
+  <!-- Twitter / X -->
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="OffVocal Mobile — Free Open-Source Offline Android Music Player">
+  <meta name="twitter:description" content="No ads, no telemetry, no paywalls, no social clutter. Full offline music player with Musicolet backup import and semi-real-time local AI vocal separation.">
+
+  <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Antonio:wght@600;700&family=Cormorant+SC:wght@500;600&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+
+  <!-- Structured Data (SEO / AEO / GEO / LLMO) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://gabriel5znk.github.io/offvocal-mobile/#website",
+        "url": "https://gabriel5znk.github.io/offvocal-mobile/",
+        "name": "OffVocal Mobile",
+        "description": "Official site for OffVocal Mobile, a free open-source offline Android music player with on-device AI vocal separation.",
+        "inLanguage": ["en", "es"],
+        "publisher": {
+          "@type": "Person",
+          "name": "gabriel5znk",
+          "url": "https://github.com/gabriel5znk"
+        }
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://gabriel5znk.github.io/offvocal-mobile/#app",
+        "name": "OffVocal Mobile",
+        "alternateName": ["OffVocal", "OffVocal Android"],
+        "applicationCategory": "MultimediaApplication",
+        "applicationSubCategory": "Offline Music Player and Local AI Vocal Separator",
+        "operatingSystem": "Android 8.0+",
+        "softwareRequirements": "Android 8.0 (API 26) or higher, arm64-v8a or armeabi-v7a",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "url": "https://gabriel5znk.github.io/offvocal-mobile/",
+        "downloadUrl": "https://github.com/gabriel5znk/offvocal-mobile/releases/latest/download/app-release.apk",
+        "installUrl": "https://github.com/gabriel5znk/offvocal-mobile/releases/latest",
+        "codeRepository": "https://github.com/gabriel5znk/offvocal-mobile",
+        "inLanguage": ["en", "es"],
+        "author": {
+          "@type": "Person",
+          "name": "gabriel5znk",
+          "url": "https://github.com/gabriel5znk"
+        },
+        "description": "Free, open-source, lightweight offline Android music player with zero ads, zero telemetry, zero paywalls, and zero social or discover clutter. Features automatic multi-queues, Musicolet .zip/.mpl/.m3u backup import, local monthly and annual listening recaps, customizable home-screen widgets, local .lrc lyrics, and optional on-device Spleeter FP16 vocal separation in RAM.",
+        "featureList": [
+          "100% free and open source with zero ads, zero telemetry, zero accounts, and zero paid Pro tiers",
+          "Lightweight Android APK (~33 MB) with clean interface free of social feeds or Discover tabs",
+          "Starts in normal Original audio mode by default and remembers your last vocal separation mode",
+          "Optional on-device Spleeter 2-stems FP16 ONNX vocal separation in RAM with zero stem files cached on disk",
+          "Automatic Musicolet-style multiple queues per folder, album, artist, playlist, or search with saved playback position",
+          "Direct import of Musicolet .zip backups (playlists and monthly/annual play counts), .mpl, .m3u/.m3u8, and open JSON backups",
+          "Per-file album artwork loading immune to Android MediaStore album_id collisions plus fullscreen cover download",
+          "Smart multi-artist splitting, crossfade (0-6 s), RMS volume leveling, A-B loop, pitch shift (+/-12 st), and speed control (0.5x-2.0x)",
+          "Local synced .lrc and embedded ID3v2 lyrics viewer and sleep timer by minutes or track count",
+          "100% local listening statistics with 30-second anti-skip threshold, shareable monthly/annual PNG recap images with top-5 covers, and JSON/CSV export",
+          "Wallpaper-backed customizable home-screen widget (adaptive, light, dark, system themes, transparency, capsule/rounded shape) and configurable notification karaoke toggle"
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://gabriel5znk.github.io/offvocal-mobile/#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What is OffVocal Mobile?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "OffVocal Mobile is a free, open-source offline music player for Android 8.0+ built with Kotlin and Jetpack Compose. It works as a fast daily-driver local audio player (with automatic multi-queues, folder browsing, playlists, local lyrics, and listening stats) and includes an optional on-device AI vocal separator for instant karaoke without uploading files or saving duplicate stems to storage."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is OffVocal Mobile completely free, ad-free, and private?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. OffVocal Mobile is 100% free and open source with zero ads, zero telemetry, zero analytics SDKs, zero accounts, and zero locked Pro features. Network permission is only used when you explicitly choose to download the optional Spleeter FP16 AI model (~38 MB) verified by SHA-256."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I migrate my playlists and play counts from Musicolet?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. OffVocal Mobile directly imports Musicolet .zip backups (including encrypted .mpl playlists, total play counts from DB_SONGS_LOG, and monthly/annual play history), standalone .mpl files, standard .m3u/.m3u8 playlists, and OffVocal's own open JSON backups."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does OffVocal play normal music by default or karaoke mode?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "On first install, OffVocal Mobile starts in normal Original audio mode (direct bypass with zero AI processing overhead). Whenever you switch to Instrumental or Vocals only, it remembers your last selected mode across songs until you switch back."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does local vocal separation work without filling up phone storage?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "OffVocal decodes your local audio via MediaExtractor and MediaCodec into a bounded circular RAM buffer (up to 8 seconds, ~5.6 MB) and runs Spleeter 2-stems FP16 via ONNX Runtime on device. Separated stems exist only in RAM and are never written to disk. On slower CPUs it automatically falls back to lightweight Mid/Side stereo separation."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How large is OffVocal Mobile and why is it lightweight?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "The signed release APK is optimized with ARM ABI filtering (arm64-v8a and armeabi-v7a) and R8 code/resource shrinking to ~33 MB (~22-25 MB installed on 64-bit devices), with no bloated social tabs, streaming SDKs, or ad libraries."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do local listening stats and recaps work?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Every play is stored locally in Room SQLite only after listening for at least 30 seconds (or 50% of short tracks) so skips never skew your data. You can browse 7-day, monthly, annual, and all-time stats, preview and save/share PNG recap cards featuring your top 5 song covers, or export your full history as JSON or CSV."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What Android versions and audio features are supported?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "OffVocal Mobile supports Android 8.0 (API 26) through Android 15 (compileSdk 35). It includes automatic multi-queues, drag-and-drop queue and playlist reordering, multi-select, smart multi-artist splitting, crossfade (0-6 s), RMS volume leveling, pitch transposition (+/-12 semitones), playback speed (0.5x-2.0x), A-B loop, local .lrc/ID3 lyrics, sleep timer by minutes or track count, customizable transparent home-screen widgets, and an optional notification karaoke toggle."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
 </head>
 <body>
   <a class="skip-link" href="#contenido" data-i18n="skipLink">Skip to content</a>
@@ -18,9 +172,10 @@
     <div class="header-bar">
       <nav class="pill-nav" aria-label="Primary" data-i18n-aria="navLabel">
         <a class="nav-pill nav-pill--active" href="#inicio">OffVocal</a>
-        <a class="nav-pill" href="#arquitectura" data-i18n="navEngine">Engine</a>
         <a class="nav-pill" href="#funciones" data-i18n="navFeatures">Features</a>
-        <a class="nav-pill" href="https://github.com/gabriel5znk/offvocal-mobile" target="_blank" rel="noopener">GitHub</a>
+        <a class="nav-pill" href="#arquitectura" data-i18n="navEngine">Engine</a>
+        <a class="nav-pill" href="#faq" data-i18n="navFaq">FAQ</a>
+        <a class="nav-pill" href="https://github.com/gabriel5znk/offvocal-mobile" target="_blank" rel="noopener noreferrer">GitHub</a>
       </nav>
       <div class="lang-switch" role="group" aria-label="Language" data-i18n-aria="langGroupLabel">
         <button type="button" class="lang-btn" data-lang-option="en" lang="en" aria-pressed="true" aria-label="EN — English">EN</button>
@@ -29,96 +184,127 @@
     </div>
   </header>
 
-  <main id="contenido">
+  <main id="contenido" tabindex="-1">
     <!-- Silence + architectural display wordmark on Obsidian Void -->
     <section id="inicio" class="wordmark-section">
-      <p class="editorial-caption caption-on-dark" data-i18n="heroCaption">Android · Kotlin · Jetpack Compose · On-Device ONNX</p>
+      <p class="editorial-caption caption-on-dark" data-i18n="heroCaption">Open Source · Offline Android Music Player · On-Device AI Karaoke</p>
       <h1 class="display-wordmark">OFFVOCAL</h1>
       <div class="wordmark-meta">
         <p class="lead-copy" data-i18n="leadCopy">
-          Local music player for Android inspired by the Musicolet workflow.
-          Separates vocals and accompaniment in semi-real time inside RAM, without uploading audio to
-          servers or duplicating files on disk.
+          A lightweight, 100% free, open-source offline music player for Android built for daily listening
+          and instant local karaoke. Zero ads, zero telemetry, zero paywalls, and a clean interface free
+          of social feeds or "Discover" clutter — with automatic multi-queues, Musicolet backup import,
+          local stats recaps, and optional on-device vocal separation in RAM.
         </p>
         <div class="action-row">
           <a id="apk-download-btn" class="action-pill action-pill--solid" href="https://github.com/gabriel5znk/offvocal-mobile/releases/latest/download/app-release.apk" download="app-release.apk">Download APK</a>
-          <a class="action-pill" href="https://github.com/gabriel5znk/offvocal-mobile" target="_blank" rel="noopener" data-i18n="viewSource">View source code</a>
+          <a class="action-pill" href="https://github.com/gabriel5znk/offvocal-mobile" target="_blank" rel="noopener noreferrer" data-i18n="viewSource">View source code</a>
         </div>
       </div>
     </section>
 
     <!-- Full-bleed Alarm Red detonation block #1 -->
-    <section class="detonation-block" aria-labelledby="detonacion-audio">
-      <p class="editorial-caption caption-on-red" data-i18n="red1Caption">On-device processing · Zero stem disk caching</p>
-      <h2 id="detonacion-audio" class="display-detonation" data-i18n-html="red1Heading">ZERO DISK.<br>SEMI-REAL.</h2>
+    <section class="detonation-block" aria-labelledby="detonacion-principios">
+      <p class="editorial-caption caption-on-red" data-i18n="red1Caption">No ads · No telemetry · No paid tier · No social feed</p>
+      <h2 id="detonacion-principios" class="display-detonation" data-i18n-html="red1Heading">FREE. LOCAL.<br>NO BLOAT.</h2>
       <div class="detonation-specs">
         <div class="spec-item">
-          <span class="spec-value">~38 MB</span>
-          <span class="spec-label" data-i18n="specModelLabel">Spleeter 2-stems FP16 model verified with SHA-256</span>
+          <span class="spec-value">$0 / 0 ADS</span>
+          <span class="spec-label" data-i18n="specFreeLabel">Open source, zero tracking, zero subscriptions, every feature unlocked</span>
+        </div>
+        <div class="spec-item">
+          <span class="spec-value">~33 MB</span>
+          <span class="spec-label" data-i18n="specSizeLabel">Lightweight R8-shrunk APK with zero streaming SDKs or "Discover" filler</span>
         </div>
         <div class="spec-item">
           <span class="spec-value">8 s / RAM</span>
-          <span class="spec-label" data-i18n="specBufferLabel">Circular ring buffer with local read-ahead</span>
+          <span class="spec-label" data-i18n="specBufferLabel">On-device vocal separation inside memory with zero stem files on disk</span>
         </div>
         <div class="spec-item">
-          <span class="spec-value">±12 st</span>
-          <span class="spec-label" data-i18n="specPitchLabel">Pitch transposition without altering tempo</span>
+          <span class="spec-value">±12 st · 2x</span>
+          <span class="spec-label" data-i18n="specPitchLabel">Independent pitch shift, speed control, and A–B loop for practice</span>
         </div>
       </div>
     </section>
 
-    <!-- Silence + editorial rows (0px flat hairline-divided, zero card chrome) -->
+    <!-- Editorial band #1: Complete daily music player + karaoke capabilities -->
     <section id="funciones" class="editorial-band">
       <div class="band-header">
-        <p class="editorial-caption caption-on-dark" data-i18n="featuresCaption">Interface and library</p>
-        <h2 class="subheading" data-i18n="featuresHeading">Built to play local MP3 files without friction</h2>
+        <p class="editorial-caption caption-on-dark" data-i18n="featuresCaption">Daily music player + karaoke studio</p>
+        <h2 class="subheading" data-i18n="featuresHeading">Everything you need for local music, nothing you did not ask for</h2>
       </div>
 
       <div class="feature-rows">
         <article class="feature-row">
           <div class="feature-index">01</div>
-          <h3 class="feature-title" data-i18n="feat1Title">System folders with subfolders</h3>
-          <p class="feature-desc" data-i18n-html="feat1Desc">
-            Native directory selection through <code>OpenDocumentTree</code>. Picking an organized folder
-            automatically indexes all of its audio subfolders while keeping voice notes and system sounds out.
+          <h3 class="feature-title" data-i18n="feat1Title">Clean, private, and 100% unlocked</h3>
+          <p class="feature-desc" data-i18n="feat1Desc">
+            No accounts, no cloud lock-in, no ads, no analytics, and no paywalled "Pro" features. The interface
+            focuses exclusively on your files — no algorithmic recommendations, no podcasts tab, and no social noise.
+            Playback starts in normal Original audio mode out of the box and remembers your last mode choice.
           </p>
         </article>
 
         <article class="feature-row">
           <div class="feature-index">02</div>
-          <h3 class="feature-title" data-i18n="feat2Title">Multiple independent queues</h3>
+          <h3 class="feature-title" data-i18n="feat2Title">Automatic multi-queues &amp; tactile reordering</h3>
           <p class="feature-desc" data-i18n="feat2Desc">
-            Room persistence to keep several queues running in parallel. Each queue remembers its current
-            track, exact playback position, repeat mode, and Fisher-Yates shuffle order with no premature repeats.
+            Inspired by Musicolet: playing a different folder, album, artist, playlist, or search automatically
+            opens its own queue without erasing your previous place. Every queue persists its track, timestamp,
+            repeat mode, and Fisher-Yates shuffle order in Room, with smooth drag-and-drop handles, play-next,
+            duplicate removal, and long-press multi-select.
           </p>
         </article>
 
         <article class="feature-row">
           <div class="feature-index">03</div>
-          <h3 class="feature-title" data-i18n="feat3Title">Smooth scrolling and fast navigation</h3>
-          <p class="feature-desc" data-i18n="feat3Desc">
-            Isolated recompositions so playback progress ticks never slow down library lists. Includes a
-            draggable fast scrollbar with letter or index bubble, persistent search history, and exact
-            scroll preservation when returning from the player.
+          <h3 class="feature-title" data-i18n="feat3Title">Folders, exact covers &amp; smart multi-artist</h3>
+          <p class="feature-desc" data-i18n-html="feat3Desc">
+            Pick directories via native <code>OpenDocumentTree</code> to index audio subfolders automatically while
+            excluding voice notes. Per-file artwork loading eliminates Android MediaStore album cover collisions
+            (with fullscreen viewer and gallery download), while smart multi-artist splitting separates collaborations
+            without breaking band names.
           </p>
         </article>
 
         <article class="feature-row">
           <div class="feature-index">04</div>
-          <h3 class="feature-title" data-i18n="feat4Title">Practical playback utilities</h3>
+          <h3 class="feature-title" data-i18n="feat4Title">Musicolet backup import &amp; open portability</h3>
           <p class="feature-desc" data-i18n-html="feat4Desc">
-            3-column album grid, smart playlists (<em>All songs</em> and <em>Recently added</em>),
-            configurable sorting, technical track inspection via <code>MediaExtractor</code>, and a sleep
-            timer by minutes or end of track.
+            Switch without losing years of organization. Import full Musicolet <code>.zip</code> backups
+            (encrypted <code>.mpl</code> playlists, total play counts, and monthly/annual history), standalone
+            <code>.mpl</code> or <code>.m3u</code>/<code>.m3u8</code> playlists, or export and restore your entire
+            library state in an open, human-readable JSON file.
+          </p>
+        </article>
+
+        <article class="feature-row">
+          <div class="feature-index">05</div>
+          <h3 class="feature-title" data-i18n="feat5Title">Local listening stats &amp; PNG recaps</h3>
+          <p class="feature-desc" data-i18n="feat5Desc">
+            Your listening history stays 100% on your phone with a 30-second anti-skip threshold so quick skips never
+            distort counts. Browse 7-day, monthly, annual, and all-time rankings, preview and save or share monthly
+            and yearly PNG recap posters with your top 5 album covers, or export raw data to CSV and JSON anytime.
+          </p>
+        </article>
+
+        <article class="feature-row">
+          <div class="feature-index">06</div>
+          <h3 class="feature-title" data-i18n="feat6Title">Widgets, lyrics, crossfade &amp; sleep timer</h3>
+          <p class="feature-desc" data-i18n-html="feat6Desc">
+            Customize the sleek home-screen widget directly over your real wallpaper (album-adaptive, light, dark, or
+            system theme, transparency, capsule or rounded shape, cover/karaoke/favorites toggles). Includes local
+            synced <code>.lrc</code> and embedded ID3 lyrics, crossfade (0–6 s), RMS volume leveling, sleep timer by
+            minutes or track count, and an optional Karaoke toggle in the media notification.
           </p>
         </article>
       </div>
     </section>
 
     <!-- Full-bleed Alarm Red detonation block #2 -->
-    <section id="arquitectura" class="detonation-block">
-      <p class="editorial-caption caption-on-red" data-i18n="red2Caption">DSP Pipeline + ONNX Runtime</p>
-      <h2 class="display-detonation" data-i18n-html="red2Heading">44.1 KHZ<br>ON DEVICE.</h2>
+    <section id="arquitectura" class="detonation-block" aria-labelledby="detonacion-motor">
+      <p class="editorial-caption caption-on-red" data-i18n="red2Caption">On-Device DSP Pipeline + ONNX Runtime</p>
+      <h2 id="detonacion-motor" class="display-detonation" data-i18n-html="red2Heading">44.1 KHZ<br>ON DEVICE.</h2>
       <div class="pipeline-strip" role="list" aria-label="Audio processing stages" data-i18n-aria="pipelineAria">
         <div class="pipeline-step" role="listitem">
           <span class="pipeline-num">A</span>
@@ -140,48 +326,101 @@
     </section>
 
     <!-- Technical breakdown on Obsidian Void -->
-    <section class="editorial-band">
+    <section class="editorial-band" aria-labelledby="especificaciones-titulo">
       <div class="band-header">
-        <p class="editorial-caption caption-on-dark" data-i18n="techCaption">Adaptive vocal separation</p>
-        <h2 class="subheading" data-i18n="techHeading">Live karaoke controls and automatic RTF fallback</h2>
+        <p class="editorial-caption caption-on-dark" data-i18n="techCaption">Technical architecture &amp; specs</p>
+        <h2 id="especificaciones-titulo" class="subheading" data-i18n="techHeading">Engineered for speed, privacy, and zero wasted storage</h2>
       </div>
 
       <dl class="tech-ledger">
         <div class="ledger-row">
-          <dt data-i18n="ledger1Term">Neural input</dt>
-          <dd data-i18n-html="ledger1Desc">4D tensor <code>[2, 1, 512, 1024]</code> on <code>onnxruntime-android</code> with a pre-initialized complex ring buffer and direct <code>FloatBuffer</code> reads.</dd>
+          <dt data-i18n="ledger1Term">Neural model</dt>
+          <dd data-i18n-html="ledger1Desc">Optional on-demand Spleeter 2-stems FP16 (~38 MB, SHA-256 verified) running on <code>onnxruntime-android</code> with 4D tensor <code>[2, 1, 512, 1024]</code> and direct <code>FloatBuffer</code> reads.</dd>
         </div>
         <div class="ledger-row">
           <dt data-i18n="ledger2Term">Spectral mask</dt>
           <dd data-i18n-html="ledger2Desc">Soft Wiener mask (<code>beta = 1.25</code>), 2-frame crossfade between inferences, sub-bass preservation (65–95 Hz), and stereo cymbal extension above 11 kHz.</dd>
         </div>
         <div class="ledger-row">
-          <dt data-i18n="ledger3Term">RTF presets</dt>
-          <dd data-i18n-html="ledger3Desc">Automatic RAM buffer selection (<code>1.0 s</code>, <code>1.8 s</code>, <code>3.0 s</code>, <code>4.5 s</code>) after warm-up. If the CPU cannot sustain real-time speed, it falls back to Mid/Side stereo separation with harmonic VAD.</dd>
+          <dt data-i18n="ledger3Term">Playback modes</dt>
+          <dd data-i18n-html="ledger3Desc">Starts in <em>Original</em> (direct bypass with zero inference load to preserve battery). Switch anytime to <em>Instrumental</em> or <em>Vocals only</em> with 0%–100% reduction; your last choice persists across songs.</dd>
         </div>
         <div class="ledger-row">
-          <dt data-i18n="ledger4Term">Mix modes</dt>
-          <dd data-i18n-html="ledger4Desc"><em>Original</em> (direct bypass without inference to save battery), <em>Instrumental</em>, and <em>Vocals only</em> with attenuation from 0% to 100% in 5% steps.</dd>
+          <dt data-i18n="ledger4Term">Adaptive stability</dt>
+          <dd data-i18n-html="ledger4Desc">Automatic RAM read-ahead tuning (<code>1.0 s</code> to <code>4.5 s</code>) after warm-up. If a modest CPU cannot sustain real-time AI inference, it falls back seamlessly to Mid/Side stereo separation.</dd>
         </div>
         <div class="ledger-row">
-          <dt data-i18n="ledger5Term">Android stack</dt>
-          <dd data-i18n-html="ledger5Desc">Kotlin 2.0, Gradle 8.10.2 (Kotlin DSL), Jetpack Compose, Material 3, Room (KSP), DataStore, Coil, and <code>MediaSessionCompat</code>.</dd>
+          <dt data-i18n="ledger5Term">Backup &amp; formats</dt>
+          <dd data-i18n-html="ledger5Desc">Imports Musicolet <code>.zip</code> backups, <code>.mpl</code>, <code>.m3u</code>/<code>.m3u8</code>, and OffVocal open JSON backups. Exports <code>.m3u8</code> playlists, full JSON backups, CSV/JSON history, and PNG recap images.</dd>
         </div>
         <div class="ledger-row">
-          <dt data-i18n="ledger6Term">Requirements</dt>
-          <dd data-i18n-html="ledger6Desc">Android 8.0+ (API 26) · <code>compileSdk 35</code> · Audio read permission, plus network access solely for on-demand model downloads.</dd>
+          <dt data-i18n="ledger6Term">Privacy &amp; stack</dt>
+          <dd data-i18n-html="ledger6Desc">Zero telemetry, zero ads, zero trackers. Built with Kotlin 2.0, Jetpack Compose, Material 3, Room (KSP), DataStore, Coil, and <code>MediaSessionCompat</code> for Android 8.0+ (API 26, <code>compileSdk 35</code>).</dd>
         </div>
       </dl>
+    </section>
+
+    <!-- FAQ Section (AEO / GEO / LLMO optimized with native accessible details/summary) -->
+    <section id="faq" class="editorial-band faq-band" aria-labelledby="faq-heading">
+      <div class="band-header">
+        <p class="editorial-caption caption-on-dark" data-i18n="faqCaption">Questions &amp; answers</p>
+        <h2 id="faq-heading" class="subheading" data-i18n="faqHeading">Direct answers about OffVocal Mobile</h2>
+      </div>
+
+      <div class="faq-list">
+        <details class="faq-item" open>
+          <summary class="faq-summary" data-i18n="faq1Q">Is OffVocal Mobile really free, open source, and free of ads or telemetry?</summary>
+          <div class="faq-answer">
+            <p data-i18n="faq1A">Yes. The entire app is open source on GitHub with no ads, no tracking SDKs, no user accounts, and no locked Pro tier. Multi-artist splitting, crossfade, volume leveling, stats recaps, backup import/export, and customizable widgets are all included for free. Network access is only used if you choose to download the optional on-device AI model.</p>
+          </div>
+        </details>
+
+        <details class="faq-item">
+          <summary class="faq-summary" data-i18n="faq2Q">Can I use OffVocal as my everyday music player without karaoke enabled?</summary>
+          <div class="faq-answer">
+            <p data-i18n="faq2A">Yes. On first launch OffVocal starts in normal Original audio mode, bypassing all separation DSP for instant playback and minimal battery usage. Whenever you want to sing or practice, switch to Instrumental or Vocals only — OffVocal remembers your last mode until you switch back.</p>
+          </div>
+        </details>
+
+        <details class="faq-item">
+          <summary class="faq-summary" data-i18n="faq3Q">Can I import my playlists and play counts from Musicolet?</summary>
+          <div class="faq-answer">
+            <p data-i18n="faq3A">Yes. From Settings -> Backup and restore, you can select a Musicolet .zip backup directly to import your encrypted .mpl playlists, total play counts, and monthly/annual play history into OffVocal. Standalone .mpl, .m3u, and .m3u8 playlist files are also supported.</p>
+          </div>
+        </details>
+
+        <details class="faq-item">
+          <summary class="faq-summary" data-i18n="faq4Q">Does vocal separation upload my songs or duplicate files on my phone?</summary>
+          <div class="faq-answer">
+            <p data-i18n="faq4A">Never. Everything runs 100% locally on your Android device. Separated vocal and instrumental stems are streamed through a bounded circular buffer in RAM (up to 8 seconds, ~5.6 MB) and discarded automatically — zero temporary audio files are ever written to storage.</p>
+          </div>
+        </details>
+
+        <details class="faq-item">
+          <summary class="faq-summary" data-i18n="faq5Q">How much storage space does the app take?</summary>
+          <div class="faq-answer">
+            <p data-i18n="faq5A">Release builds are compiled strictly for ARM Android devices (arm64-v8a and armeabi-v7a) with R8 code and resource shrinking, bringing the signed APK down to roughly 33 MB (~22–25 MB installed on 64-bit phones). The optional Spleeter FP16 AI model (~38 MB) is downloaded only if you want neural separation.</p>
+          </div>
+        </details>
+
+        <details class="faq-item">
+          <summary class="faq-summary" data-i18n="faq6Q">How do local stats and monthly/annual recaps work?</summary>
+          <div class="faq-answer">
+            <p data-i18n="faq6A">OffVocal logs plays locally in SQLite only after you listen to at least 30 seconds of a song (or 50% of short tracks), preventing skips from inflating counts. You can view 7-day, monthly, yearly, and all-time summaries, preview and save/share PNG recap posters with your top 5 covers, or export everything to JSON and CSV.</p>
+          </div>
+        </details>
+      </div>
     </section>
   </main>
 
   <footer class="site-footer">
     <div class="footer-inner">
-      <p class="editorial-caption caption-on-dark" data-i18n="footerCredit">Built by gabriel5znk · offvocal-mobile</p>
+      <p class="editorial-caption caption-on-dark" data-i18n="footerCredit">Built by gabriel5znk · offvocal-mobile · Open Source</p>
       <div class="footer-links">
-        <a class="nav-pill" href="https://github.com/gabriel5znk/offvocal-mobile" target="_blank" rel="noopener" data-i18n="footerRepo">Repository</a>
-        <a class="nav-pill" href="https://github.com/gabriel5znk/offvocal-mobile/releases" target="_blank" rel="noopener" data-i18n="footerReleases">Releases</a>
-        <a class="nav-pill" href="https://github.com/gabriel5znk/offvocal" target="_blank" rel="noopener">OffVocal Web</a>
+        <a class="nav-pill" href="https://github.com/gabriel5znk/offvocal-mobile" target="_blank" rel="noopener noreferrer" data-i18n="footerRepo">Repository</a>
+        <a class="nav-pill" href="https://github.com/gabriel5znk/offvocal-mobile/releases" target="_blank" rel="noopener noreferrer" data-i18n="footerReleases">Releases</a>
+        <a class="nav-pill" href="https://github.com/gabriel5znk/offvocal" target="_blank" rel="noopener noreferrer">OffVocal Web</a>
+        <a class="nav-pill" href="llms.txt">llms.txt</a>
         <a class="nav-pill" href="DESIGN.md">DESIGN.md</a>
       </div>
     </div>

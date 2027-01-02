@@ -74,9 +74,38 @@ object ShufflePlanner {
             orderedIds.first()
         }
     }
+
+    /**
+     * Pure helper for moving a queue item directly after the currently playing item.
+     * Returns the new ordered list of IDs, or null if no move is needed.
+     */
+    fun computeMoveAfterCurrent(
+        orderedIds: List<Long>,
+        currentItemId: Long?,
+        targetItemId: Long
+    ): List<Long>? {
+        val fromIdx = orderedIds.indexOf(targetItemId)
+        if (fromIdx < 0) return null
+        if (targetItemId == currentItemId) return null
+        val currentIdx = if (currentItemId != null) orderedIds.indexOf(currentItemId) else -1
+        val mutable = orderedIds.toMutableList()
+        val moved = mutable.removeAt(fromIdx)
+        val insertIdx = if (currentIdx < 0) {
+            0
+        } else {
+            val newCurrentIdx = mutable.indexOf(currentItemId)
+            (newCurrentIdx + 1).coerceIn(0, mutable.size)
+        }
+        mutable.add(insertIdx, moved)
+        return if (mutable == orderedIds) null else mutable
+    }
 }
 
 class QueueManager(private val queueDao: QueueDao) {
+
+    companion object {
+        const val MAX_QUEUES = 20
+    }
 
     fun observeQueues(): Flow<List<QueueSummary>> {
         return queueDao.observeQueues().map { list ->
@@ -89,7 +118,9 @@ class QueueManager(private val queueDao: QueueDao) {
                     positionMs = q.positionMs,
                     shuffleEnabled = q.shuffleEnabled,
                     repeatMode = RepeatMode.entries.firstOrNull { it.name == q.repeatMode } ?: RepeatMode.OFF,
-                    isActive = q.isActive
+                    isActive = q.isActive,
+                    sourceKey = q.sourceKey,
+                    currentTrackTitle = q.currentTrackTitle
                 )
             }
         }
@@ -118,14 +149,111 @@ class QueueManager(private val queueDao: QueueDao) {
     suspend fun createQueue(
         name: String,
         makeActive: Boolean = false,
-        defaultName: String = "New queue"
+        defaultName: String = "New queue",
+        sourceKey: String? = null
     ): Long {
+        enforceQueueCap()
         val trimmed = name.trim().ifEmpty { defaultName }
-        val id = queueDao.insertQueue(QueueEntity(name = trimmed, isActive = false))
+        val id = queueDao.insertQueue(
+            QueueEntity(name = trimmed, isActive = false, sourceKey = sourceKey)
+        )
         if (makeActive) {
             queueDao.setActiveQueue(id)
         }
         return id
+    }
+
+    private suspend fun enforceQueueCap() {
+        val all = queueDao.getAllQueues()
+        if (all.size < MAX_QUEUES) return
+        val oldestInactive = all
+            .filter { !it.isActive }
+            .minByOrNull { it.updatedAt }
+        if (oldestInactive != null) {
+            queueDao.deleteQueue(oldestInactive.id)
+        }
+    }
+
+    /**
+     * Musicolet-style automatic multi-queue opening:
+     * - When autoCreateQueues is enabled and a sourceKey is provided (folder, album, artist, playlist, search, all songs):
+     *   - If a queue for that source already exists, switches to it (preserving its order/shuffle if tracks match).
+     *   - Else if the active queue is empty, reuses and names it after the source.
+     *   - Else creates a new independent queue for that source, leaving previous queues intact with their exact positions.
+     */
+    suspend fun openOrCreateQueueForSource(
+        sourceKey: String?,
+        queueName: String,
+        tracks: List<Track>,
+        startIndex: Int = 0,
+        forceShuffle: Boolean? = null,
+        autoCreateQueues: Boolean = true,
+        defaultQueueName: String = "Main queue"
+    ): Pair<QueueEntity, QueueItemModel>? {
+        if (tracks.isEmpty()) return null
+        val safeName = queueName.trim().ifEmpty { defaultQueueName }
+
+        if (!autoCreateQueues || sourceKey.isNullOrBlank()) {
+            val queue = ensureDefaultQueue(defaultQueueName)
+            val selected = replaceQueueAndSelect(queue.id, tracks, startIndex, forceShuffle) ?: return null
+            val refreshed = queueDao.getQueue(queue.id) ?: queue
+            return refreshed to selected
+        }
+
+        val existingForSource = queueDao.getQueueBySourceKey(sourceKey)
+        if (existingForSource != null) {
+            queueDao.setActiveQueue(existingForSource.id)
+            val existingItems = queueDao.getQueueItems(existingForSource.id)
+            val sameTrackIds = existingItems.size == tracks.size &&
+                existingItems.map { it.mediaStoreId } == tracks.map { it.id }
+
+            val selected = if (sameTrackIds && forceShuffle == null) {
+                val targetTrackId = tracks[startIndex.coerceIn(0, tracks.lastIndex)].id
+                val targetItem = existingItems.firstOrNull { it.mediaStoreId == targetTrackId }
+                if (targetItem != null) {
+                    queueDao.updatePlaybackPosition(existingForSource.id, targetItem.id, 0L)
+                    targetItem.toModel()
+                } else {
+                    replaceQueueAndSelect(existingForSource.id, tracks, startIndex, null)
+                }
+            } else {
+                replaceQueueAndSelect(existingForSource.id, tracks, startIndex, forceShuffle)
+            } ?: return null
+
+            val refreshed = queueDao.getQueue(existingForSource.id) ?: existingForSource
+            return refreshed to selected
+        }
+
+        val active = queueDao.getActiveQueue()
+        val targetQueueId = if (active != null && queueDao.getQueueItems(active.id).isEmpty()) {
+            queueDao.updateQueueIdentity(active.id, safeName, sourceKey)
+            active.id
+        } else {
+            createQueue(
+                name = safeName,
+                makeActive = true,
+                defaultName = defaultQueueName,
+                sourceKey = sourceKey
+            )
+        }
+
+        val selected = replaceQueueAndSelect(targetQueueId, tracks, startIndex, forceShuffle) ?: return null
+        val refreshed = queueDao.getQueue(targetQueueId) ?: return null
+        return refreshed to selected
+    }
+
+    suspend fun playInNewQueue(
+        name: String,
+        tracks: List<Track>,
+        startIndex: Int = 0,
+        forceShuffle: Boolean? = null,
+        defaultName: String = "New queue"
+    ): Pair<QueueEntity, QueueItemModel>? {
+        if (tracks.isEmpty()) return null
+        val id = createQueue(name = name, makeActive = true, defaultName = defaultName, sourceKey = null)
+        val selected = replaceQueueAndSelect(id, tracks, startIndex, forceShuffle) ?: return null
+        val queue = queueDao.getQueue(id) ?: return null
+        return queue to selected
     }
 
     suspend fun switchActiveQueue(queueId: Long) {
@@ -176,7 +304,7 @@ class QueueManager(private val queueDao: QueueDao) {
         val queue = queueDao.getQueue(queueId)
         val isShuffled = forceShuffle ?: (queue?.shuffleEnabled == true)
         val safeIndex = if (forceShuffle == true) {
-            kotlin.random.Random.nextInt(insertedIds.size)
+            Random.nextInt(insertedIds.size)
         } else {
             startIndex.coerceIn(0, insertedIds.lastIndex)
         }
@@ -245,23 +373,79 @@ class QueueManager(private val queueDao: QueueDao) {
 
     suspend fun insertNext(queueId: Long, track: Track) = insertNextTracks(queueId, listOf(track))
 
-    suspend fun removeItem(queueId: Long, itemId: Long) {
+    /**
+     * Moves an existing item inside this queue directly after the currently playing item.
+     */
+    suspend fun moveItemAfterCurrent(queueId: Long, itemId: Long) {
         val queue = queueDao.getQueue(queueId) ?: return
+        val items = queueDao.getQueueItems(queueId)
+        if (items.size <= 1) return
+        val ordered = if (queue.shuffleEnabled) {
+            items.sortedBy { it.shuffleOrder }
+        } else {
+            items.sortedBy { it.sortOrder }
+        }
+        val newOrderIds = ShufflePlanner.computeMoveAfterCurrent(
+            orderedIds = ordered.map { it.id },
+            currentItemId = queue.currentItemId,
+            targetItemId = itemId
+        ) ?: return
+        val byId = ordered.associateBy { it.id }
+        val reindexed = newOrderIds.mapIndexedNotNull { idx, id ->
+            val entity = byId[id] ?: return@mapIndexedNotNull null
+            if (queue.shuffleEnabled) entity.copy(shuffleOrder = idx) else entity.copy(sortOrder = idx)
+        }
+        queueDao.updateItems(reindexed)
+    }
+
+    suspend fun removeDuplicates(queueId: Long): Int {
+        val queue = queueDao.getQueue(queueId) ?: return 0
+        val items = queueDao.getQueueItems(queueId)
+        if (items.size <= 1) return 0
+        val ordered = if (queue.shuffleEnabled) items.sortedBy { it.shuffleOrder } else items.sortedBy { it.sortOrder }
+        val currentTrackMediaId = ordered.firstOrNull { it.id == queue.currentItemId }?.mediaStoreId
+        val seen = HashSet<Long>()
+        if (currentTrackMediaId != null) seen.add(currentTrackMediaId)
+        val duplicateIds = mutableListOf<Long>()
+        for (item in ordered) {
+            if (item.id == queue.currentItemId) continue
+            if (!seen.add(item.mediaStoreId)) {
+                duplicateIds.add(item.id)
+            }
+        }
+        if (duplicateIds.isEmpty()) return 0
+        duplicateIds.chunked(500).forEach { chunk -> queueDao.deleteItems(chunk) }
+        val remaining = queueDao.getQueueItems(queueId)
+        val bySort = remaining.sortedBy { it.sortOrder }.mapIndexed { idx, item -> item.copy(sortOrder = idx) }
+        val shuffleIdxMap = remaining.sortedBy { it.shuffleOrder }.mapIndexed { idx, item -> item.id to idx }.toMap()
+        queueDao.updateItems(bySort.map { it.copy(shuffleOrder = shuffleIdxMap[it.id] ?: it.sortOrder) })
+        return duplicateIds.size
+    }
+
+    suspend fun removeItem(queueId: Long, itemId: Long) = removeItems(queueId, listOf(itemId))
+
+    suspend fun removeItems(queueId: Long, itemIds: Collection<Long>) {
+        if (itemIds.isEmpty()) return
+        val queue = queueDao.getQueue(queueId) ?: return
+        val idSet = itemIds.toSet()
         val items = queueDao.getQueueItems(queueId).sortedBy { it.sortOrder }
-        val nextCurrent = if (queue.currentItemId == itemId) {
+        val currentRemoved = queue.currentItemId != null && queue.currentItemId in idSet
+        val nextCurrent = if (currentRemoved) {
             val ordered = if (queue.shuffleEnabled) items.sortedBy { it.shuffleOrder } else items
-            val idx = ordered.indexOfFirst { it.id == itemId }
-            ordered.getOrNull(idx + 1)?.id ?: ordered.getOrNull(idx - 1)?.id
+            val curIdx = ordered.indexOfFirst { it.id == queue.currentItemId }
+            ordered.drop((curIdx + 1).coerceAtLeast(0)).firstOrNull { it.id !in idSet }?.id
+                ?: ordered.take(curIdx.coerceAtLeast(0)).lastOrNull { it.id !in idSet }?.id
         } else {
             queue.currentItemId
         }
-        queueDao.deleteItem(itemId)
-        val remaining = queueDao.getQueueItems(queueId).sortedBy { it.sortOrder }
-            .mapIndexed { idx, item -> item.copy(sortOrder = idx) }
-        if (remaining.isNotEmpty()) {
-            queueDao.updateItems(remaining)
+        idSet.toList().chunked(500).forEach { chunk -> queueDao.deleteItems(chunk) }
+        val remaining = queueDao.getQueueItems(queueId)
+        val bySort = remaining.sortedBy { it.sortOrder }.mapIndexed { idx, item -> item.copy(sortOrder = idx) }
+        val shuffleIdx = remaining.sortedBy { it.shuffleOrder }.mapIndexed { idx, item -> item.id to idx }.toMap()
+        if (bySort.isNotEmpty()) {
+            queueDao.updateItems(bySort.map { it.copy(shuffleOrder = shuffleIdx[it.id] ?: it.sortOrder) })
         }
-        if (queue.currentItemId == itemId) {
+        if (currentRemoved) {
             queueDao.updatePlaybackPosition(queueId, nextCurrent, 0L)
         }
     }

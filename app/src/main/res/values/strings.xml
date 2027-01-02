@@ -2,6 +2,10 @@
     <string name="app_name">OffVocal</string>
     <string name="notification_channel_name">Audio playback</string>
     <string name="notification_channel_desc">Local music player and vocal separation controls</string>
+    <string name="notif_karaoke_on">Karaoke on</string>
+    <string name="notif_karaoke_off">Karaoke off</string>
+    <string name="widget_label">OffVocal Player</string>
+    <string name="widget_description">Adaptive playback and vocal separation controls</string>
 
     <!-- Main navigation -->
     <string name="tab_library">Library</string>
@@ -19,6 +23,7 @@
     <string name="action_close">Close</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_create">Create</string>
+    <string name="action_add">Add</string>
     <string name="action_save">Save</string>
     <string name="action_remove">Remove</string>
     <string name="action_clear">Clear</string>
@@ -39,11 +44,23 @@
     <string name="action_move_up">Move up</string>
     <string name="action_move_down">Move down</string>
     <string name="action_download">Download</string>
+    <string name="action_share">Share</string>
+    <string name="action_share_audio">Share audio file</string>
+    <string name="action_select_all">Select all</string>
+    <string name="action_add_favorite">Add to favorites</string>
+    <string name="action_remove_favorite">Remove from favorites</string>
+    <string name="action_go_to_album">Go to album</string>
+    <string name="action_go_to_artist">Go to artist</string>
+    <string name="action_go_to_folder">Go to folder</string>
 
     <!-- Plurals -->
     <plurals name="song_count">
         <item quantity="one">%d song</item>
         <item quantity="other">%d songs</item>
+    </plurals>
+    <plurals name="selected_song_count">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
     </plurals>
     <plurals name="folder_count">
         <item quantity="one">%d folder</item>
@@ -65,6 +82,46 @@
         <item quantity="one">In %d minute</item>
         <item quantity="other">In %d minutes</item>
     </plurals>
+    <plurals name="sleep_after_tracks">
+        <item quantity="one">After %d song</item>
+        <item quantity="other">After %d songs</item>
+    </plurals>
+    <plurals name="sleep_tracks_badge">
+        <item quantity="one">%d song</item>
+        <item quantity="other">%d songs</item>
+    </plurals>
+    <plurals name="stats_play_count">
+        <item quantity="one">%d play</item>
+        <item quantity="other">%d plays</item>
+    </plurals>
+    <plurals name="stats_play_count_short">
+        <item quantity="one">%d play</item>
+        <item quantity="other">%d plays</item>
+    </plurals>
+    <plurals name="stats_artist_count">
+        <item quantity="one">%d artist</item>
+        <item quantity="other">%d artists</item>
+    </plurals>
+    <plurals name="stats_recorded_count">
+        <item quantity="one">%d play recorded locally.</item>
+        <item quantity="other">%d plays recorded locally.</item>
+    </plurals>
+
+    <!-- Multi-select bar -->
+    <string name="multiselect_play_next">Play next</string>
+    <string name="multiselect_add_queue">Queue</string>
+    <string name="multiselect_playlists">Playlists</string>
+
+    <!-- Playlist membership dialog (Musicolet style) -->
+    <string name="playlist_dialog_tab_add">Add to playlists</string>
+    <string name="playlist_dialog_tab_remove">Remove from playlists</string>
+    <string name="playlist_dialog_already_in">Already in this playlist</string>
+    <string name="playlist_dialog_all_in">All songs in this playlist</string>
+    <string name="playlist_dialog_partial_in">%1$d / %2$d in this playlist</string>
+    <string name="playlist_dialog_none_containing">None of your playlists contain these songs.</string>
+    <string name="playlist_dialog_empty_create_hint">No playlists yet. Create one right below.</string>
+    <string name="playlist_dialog_new_playlist">New playlist</string>
+    <string name="playlist_dialog_create_and_add">Create and add</string>
 
     <!-- Library screen -->
     <string name="library_title">Library</string>
@@ -93,14 +150,14 @@
     <string name="library_empty_tracks">No songs in the selected folders match the filter.</string>
     <string name="library_sort_title">Sort songs</string>
     <string name="library_play_next">Play after current song</string>
+    <string name="library_play_in_new_queue">Play in a new queue</string>
+    <string name="library_add_to_current_queue">Add to current queue</string>
     <string name="library_add_to_queue_ellipsis">Add to a queue...</string>
-    <string name="library_add_to_playlist_ellipsis">Add to a playlist...</string>
-    <string name="library_add_to_playlists_ellipsis">Add to playlists...</string>
+    <string name="library_manage_playlists_ellipsis">Add / remove from playlists...</string>
+    <string name="library_select_all_group_songs">Select songs</string>
     <string name="library_shuffle_and_play">Shuffle and play</string>
     <string name="library_add_to_queue_title">Add to a queue</string>
     <string name="library_no_queues_available">No queues available.</string>
-    <string name="library_add_to_playlist_title">Add to playlist</string>
-    <string name="library_create_playlist_first">Create a playlist first in the Playlists tab.</string>
 
     <!-- Sort orders -->
     <string name="sort_title_asc">Title (A–Z)</string>
@@ -125,29 +182,35 @@
     <string name="track_info_label_title">Title</string>
     <string name="track_info_label_artist">Artist</string>
     <string name="track_info_label_album">Album</string>
+    <string name="track_info_label_year">Year</string>
     <string name="track_info_label_duration">Duration</string>
     <string name="track_info_label_audio">Audio</string>
     <string name="track_info_label_size">Size</string>
     <string name="track_info_label_folder">Folder</string>
-    <string name="track_info_label_engine">Engine</string>
+    <string name="track_info_label_playlists">In playlists</string>
+    <string name="track_info_label_processing">Audio mode</string>
 
     <!-- Queue screen -->
     <string name="queue_default_name">Main queue</string>
     <string name="queue_new_default_name">New queue</string>
+    <string name="queue_source_search">Search: %1$s</string>
     <string name="queue_none">No queue</string>
     <string name="queue_switch">Switch queue</string>
     <string name="queue_new_ellipsis">New queue...</string>
     <string name="queue_rename_ellipsis">Rename queue...</string>
+    <string name="queue_remove_duplicates">Remove duplicates</string>
     <string name="queue_delete_current">Delete current queue</string>
     <string name="queue_new_title">New queue</string>
     <string name="queue_clear">Clear queue</string>
     <string name="queue_jump_current">Jump to current song</string>
+    <string name="queue_drag_to_reorder">Drag to reorder</string>
     <string name="queue_duration_shuffled">%1$s  ·  Shuffle</string>
     <string name="queue_save_as_playlist">Save queue as playlist</string>
     <string name="queue_empty_search">No tracks in this queue match \"%1$s\".</string>
     <string name="queue_empty">This queue is empty.</string>
     <string name="queue_empty_hint">Play a song from the Library or use the options menu to add tracks here.</string>
     <string name="queue_search_placeholder">Search in this queue...</string>
+    <string name="queue_move_play_next">Play next in queue</string>
     <string name="queue_move_up_one">Move up one position</string>
     <string name="queue_move_down_one">Move down one position</string>
     <string name="queue_remove_from_queue">Remove from this queue</string>
@@ -159,6 +222,9 @@
     <!-- Playlists screen -->
     <string name="playlists_title">Playlists</string>
     <string name="playlists_create">Create playlist</string>
+    <string name="playlists_smart_favorites">Favorites</string>
+    <string name="playlists_smart_most_played">Most played</string>
+    <string name="playlists_smart_recently_played">Recently played</string>
     <string name="playlists_smart_all">All songs</string>
     <string name="playlists_smart_recent">Recently added</string>
     <string name="playlists_your_playlists">Your playlists</string>
@@ -167,31 +233,50 @@
     <string name="playlists_play">Play playlist</string>
     <string name="playlists_play_all">Play all</string>
     <string name="playlists_play_shuffled">Shuffle play</string>
-    <string name="playlists_smart_empty">No songs available in your selected folders.</string>
+    <string name="playlists_smart_empty">No songs available here yet.</string>
     <string name="playlists_detail_empty">This playlist has no songs yet.</string>
+    <string name="playlists_remove_track">Remove from this playlist</string>
     <string name="playlists_search_placeholder">Search playlists...</string>
     <string name="playlists_new_title">New playlist</string>
     <string name="playlists_rename_title">Rename playlist</string>
     <string name="playlists_name_placeholder">Playlist name</string>
     <string name="playlists_new_default_name">New playlist</string>
+    <string name="playlists_import_m3u">Import playlist (.m3u / .m3u8 / .mpl)</string>
+    <string name="playlists_export_m3u">Export as .m3u8</string>
+    <string name="playlists_m3u_exported">Playlist exported</string>
+    <string name="playlists_m3u_export_failed">Could not export playlist</string>
+    <string name="playlists_m3u_imported">Playlist imported: %1$d of %2$d songs found</string>
+    <string name="playlists_m3u_import_empty">No matching songs from your library were found in this file</string>
 
     <!-- Player screen -->
     <string name="player_close">Close player</string>
     <string name="player_now_playing">Now playing</string>
-    <string name="player_buffering">Buffering...</string>
+    <string name="player_buffering">Loading...</string>
     <string name="player_empty_hint">Select a song from the Library.</string>
     <string name="player_more_options">More options</string>
+    <string name="player_view_cover_fullscreen">View cover fullscreen</string>
+    <string name="player_download_cover">Download cover</string>
+    <string name="player_cover_saved">Cover saved to Pictures/OffVocal</string>
+    <string name="player_cover_save_failed">Could not save cover image</string>
+    <string name="player_pitch_speed_button">Pitch / Speed</string>
+    <string name="player_lyrics">Lyrics</string>
+    <string name="player_show_artwork">Cover</string>
+    <string name="player_lyrics_loading">Looking for local lyrics...</string>
+    <string name="player_lyrics_empty">No local lyrics found. Place an .lrc file with the same name next to the song, or embed lyrics in the audio tags.</string>
+    <string name="player_ab_mark_b">Point A: %1$s — tap A–B again to set B</string>
+    <string name="player_ab_active">Loop A–B: %1$s → %2$s</string>
     <string name="player_rewind_10s">Rewind 10 seconds</string>
     <string name="player_forward_10s">Forward 10 seconds</string>
     <string name="player_vocal_separation">Vocal separation</string>
-    <string name="player_vocal_attenuation">Vocal attenuation</string>
-    <string name="player_instrumental_attenuation">Instrumental attenuation</string>
+    <string name="player_vocal_attenuation">Vocal reduction</string>
+    <string name="player_instrumental_attenuation">Instrumental reduction</string>
     <string name="player_pitch_label">Pitch (semitones)</string>
     <string name="player_pitch_down">Lower one semitone</string>
     <string name="player_pitch_up">Raise one semitone</string>
-    <string name="player_ram_buffer">RAM buffer (read-ahead)</string>
-    <string name="player_fallback_banner">Using stereo fallback. Download Spleeter FP16 (~38 MB) for cleaner vocal separation.</string>
-    <string name="player_diagnostics_title">Engine diagnostics</string>
+    <string name="player_speed_label">Playback speed</string>
+    <string name="player_speed_down">Decrease speed</string>
+    <string name="player_speed_up">Increase speed</string>
+    <string name="player_fallback_banner">Using fast stereo mode. Download the AI model (~38 MB) for cleaner vocal separation.</string>
     <string name="player_diag_engine">Engine</string>
     <string name="player_diag_preset">Active preset</string>
     <string name="player_diag_buffer">RAM buffer</string>
@@ -211,14 +296,23 @@
     <string name="mode_instrumental">Instrumental</string>
     <string name="mode_vocals_only">Vocals only</string>
 
-    <!-- Latency presets -->
-    <string name="preset_short_delay">Fast (~1.0 s)</string>
-    <string name="preset_balanced">Balanced (~1.8 s)</string>
-    <string name="preset_light_cpu">Light CPU (~3.0 s)</string>
-    <string name="preset_long_buffer">Long buffer (~4.5 s)</string>
+    <!-- Plain-language processing labels -->
+    <string name="processing_original">Original audio</string>
+    <string name="processing_ai">Local AI</string>
+    <string name="processing_fast_stereo">Fast stereo mode</string>
 
-    <!-- Audio engine backends & diagnostics -->
-    <string name="backend_bypass">Bypass (Original)</string>
+    <!-- Stability presets (human-friendly) -->
+    <string name="preset_short_delay">Fast response</string>
+    <string name="preset_short_delay_desc">Reacts faster when seeking or changing controls.</string>
+    <string name="preset_balanced">Balanced (recommended)</string>
+    <string name="preset_balanced_desc">Good balance between responsiveness and smooth playback.</string>
+    <string name="preset_light_cpu">Smoother</string>
+    <string name="preset_light_cpu_desc">Lower processor load if you notice occasional pauses.</string>
+    <string name="preset_long_buffer">Maximum stability</string>
+    <string name="preset_long_buffer_desc">Extra margin against stuttering on modest devices.</string>
+
+    <!-- Audio engine backends & diagnostics (Settings technical drawer) -->
+    <string name="backend_bypass">Direct (Original)</string>
     <string name="backend_spleeter">Spleeter 2-stems FP16 (ONNX)</string>
     <string name="backend_stereo_fallback">Mid/Side stereo fallback</string>
     <string name="fallback_model_not_downloaded">Model not downloaded</string>
@@ -231,27 +325,95 @@
 
     <!-- Settings screen -->
     <string name="settings_title">Settings</string>
+    <string name="settings_queues_title">Queues and playback</string>
+    <string name="settings_auto_queues_title">Create queues automatically</string>
+    <string name="settings_auto_queues_desc">Playing another folder, album, artist, or playlist opens a separate queue without losing your place in the current one.</string>
+    <string name="settings_notif_karaoke_title">Karaoke button in notification</string>
+    <string name="settings_notif_karaoke_desc">Show a quick toggle to switch Instrumental mode on or off directly from the media notification and lock screen.</string>
+    <string name="settings_multi_artist_title">Split multiple artists</string>
+    <string name="settings_multi_artist_desc">List collaborations separately under each artist (splits on comma, semicolon, /, feat., ft.) while keeping band names intact.</string>
+    <string name="settings_volume_norm_title">Normalize volume between songs</string>
+    <string name="settings_volume_norm_desc">Smoothly balances loudness differences between quiet and loud tracks.</string>
+    <string name="settings_crossfade_title">Smooth transition (Crossfade)</string>
+    <string name="settings_crossfade_desc">Gradually fades tracks in and out when moving to the next song.</string>
+    <string name="settings_crossfade_off">Off</string>
+    <string name="settings_widget_title">Home screen widget</string>
+    <string name="settings_widget_desc">Configure theme, transparency, shape, and buttons. You can also adjust it directly when adding or long-pressing the widget on your home screen.</string>
+    <string name="settings_widget_configure_btn">Customize widget...</string>
+    <string name="settings_widget_style">Widget theme</string>
+    <string name="settings_widget_style_light">Light theme</string>
+    <string name="settings_widget_style_dark">Dark theme</string>
+    <string name="settings_widget_style_system">Match system</string>
+    <string name="settings_widget_style_adaptive">Adapt from album cover</string>
+    <string name="settings_widget_transparency">Transparency</string>
+    <string name="settings_widget_shape">Corner shape</string>
+    <string name="settings_widget_shape_pill">Capsule</string>
+    <string name="settings_widget_shape_rounded">Rounded</string>
+    <string name="settings_widget_show_cover">Show album cover</string>
+    <string name="settings_widget_show_karaoke">Karaoke button</string>
+    <string name="settings_widget_show_favorite">Add / remove favorites</string>
+    <string name="settings_backup_title">Backup and restore</string>
+    <string name="settings_backup_desc">Export your playlists, favorites, play counts, history, and settings as JSON, or restore from an OffVocal .json backup or a Musicolet .zip backup (playlists and play history).</string>
+    <string name="settings_backup_export">Export backup</string>
+    <string name="settings_backup_restore">Restore backup</string>
+    <string name="settings_backup_saved">Backup saved successfully</string>
+    <string name="settings_backup_restored">Restored: %1$d playlists, %2$d favorites, %3$d history entries</string>
+    <string name="settings_backup_failed">Could not process backup file</string>
     <string name="settings_language_title">Language</string>
     <string name="settings_language_desc">Uses your device language by default (English if unsupported).</string>
     <string name="settings_language_system">System default (%1$s)</string>
     <string name="settings_language_english">English</string>
     <string name="settings_language_spanish">Español</string>
     <string name="settings_model_title">Vocal separation model</string>
-    <string name="settings_model_desc">Spleeter 2-stems FP16 is downloaded from Hugging Face with SHA-256 verification. Separated stems are never saved to disk.</string>
+    <string name="settings_model_desc">Downloads the local AI model (~38 MB) with integrity verification. Separated tracks are never stored on disk.</string>
     <string name="settings_model_not_downloaded">Status: not downloaded (~38 MB required).</string>
     <string name="settings_model_download">Download model</string>
     <string name="settings_model_downloading">Downloading %1$s (%2$d%%)</string>
-    <string name="settings_model_verifying">Verifying SHA-256 for %1$s...</string>
-    <string name="settings_model_ready">Status: installed and verified (%1$.1f MB in internal storage).</string>
+    <string name="settings_model_verifying">Verifying %1$s...</string>
+    <string name="settings_model_ready">Status: installed and ready (%1$.1f MB).</string>
     <string name="settings_model_delete">Delete model</string>
     <string name="settings_model_error">Error: %1$s</string>
     <string name="settings_model_retry">Retry download</string>
-    <string name="settings_prefer_ai_title">Use AI engine when available</string>
-    <string name="settings_prefer_ai_desc">When disabled, the Mid/Side stereo separator is always used.</string>
-    <string name="settings_buffer_title">Default RAM buffer</string>
+    <string name="settings_prefer_ai_title">Use AI separation when available</string>
+    <string name="settings_prefer_ai_desc">When turned off, the lighter fast stereo mode is always used.</string>
+    <string name="settings_buffer_title">Vocal separation stability</string>
+    <string name="settings_buffer_desc">Choose between quicker seek response or extra stability if you hear brief pauses.</string>
     <string name="settings_library_title">Folders and library</string>
     <string name="settings_no_folders">No folders selected.</string>
     <string name="settings_min_duration">Minimum track duration</string>
+    <string name="settings_history_title">Listening history and stats</string>
+    <string name="settings_history_desc">Stored 100% locally on your device. View your listening recap or export your complete history in JSON or CSV anytime.</string>
+    <string name="settings_open_stats">View recap and stats</string>
+    <string name="settings_clear_history">Clear listening history</string>
+    <string name="settings_clear_history_title">Clear listening history?</string>
+    <string name="settings_clear_history_desc">This permanently deletes your local play counts and timestamped listening history. Your music files and playlists are not affected.</string>
+    <string name="settings_tech_info_title">Technical engine details</string>
+
+    <!-- Stats & Recap screen -->
+    <string name="stats_title">Stats and recap</string>
+    <string name="stats_period_7d">7 days</string>
+    <string name="stats_period_month">Month</string>
+    <string name="stats_period_year_tab">Year</string>
+    <string name="stats_period_all">All time</string>
+    <string name="stats_recap_kicker_monthly">Monthly recap</string>
+    <string name="stats_recap_kicker_annual">Annual recap</string>
+    <string name="stats_recap_footer">OffVocal · 100% local</string>
+    <string name="stats_preview_recap_image">Preview recap image</string>
+    <string name="stats_share_recap_image">Share image</string>
+    <string name="stats_save_recap_image">Save image</string>
+    <string name="stats_image_saved">Recap saved to Pictures/OffVocal</string>
+    <string name="stats_image_failed">Could not generate recap image</string>
+    <string name="stats_total_listening_time">Total listening time</string>
+    <string name="stats_karaoke_time">Vocal separation mode: %1$s</string>
+    <string name="stats_export_json">Export JSON</string>
+    <string name="stats_export_csv">Export CSV</string>
+    <string name="stats_export_saved">History exported successfully</string>
+    <string name="stats_export_failed">Could not export history</string>
+    <string name="stats_empty_title">No listening history yet</string>
+    <string name="stats_empty_desc">Songs are recorded automatically after listening for at least 30 seconds (or half of short tracks), so quick skips never distort your recap.</string>
+    <string name="stats_top_tracks">Most played songs</string>
+    <string name="stats_top_artists">Top artists</string>
+    <string name="stats_top_albums">Top albums</string>
 
     <!-- Media metadata & service fallbacks -->
     <string name="metadata_untitled">Untitled</string>

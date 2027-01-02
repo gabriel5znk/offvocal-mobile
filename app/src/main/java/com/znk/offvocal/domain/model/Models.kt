@@ -57,6 +57,27 @@ enum class AudioEngineBackend {
     STEREO_FALLBACK
 }
 
+enum class WidgetThemeStyle(val id: String) {
+    LIGHT("light"),
+    DARK("dark"),
+    SYSTEM("system"),
+    ADAPTIVE("adaptive");
+
+    companion object {
+        fun fromId(id: String?): WidgetThemeStyle = entries.firstOrNull { it.id == id } ?: ADAPTIVE
+    }
+}
+
+/**
+ * Per-track artwork key for Coil. Keyed by trackUri so Android MediaStore album_id
+ * collisions (e.g., "Álbum" vs "The Album") never display another album's cover.
+ */
+data class TrackArtRequest(
+    val trackUri: String,
+    val folderPath: String = "",
+    val albumId: Long = 0L
+)
+
 data class Track(
     val id: Long,
     val uri: String,
@@ -68,10 +89,17 @@ data class Track(
     val folderPath: String,
     val folderName: String,
     val dateAddedSec: Long,
-    val sizeBytes: Long
+    val sizeBytes: Long,
+    val albumArtist: String = "",
+    val trackNumber: Int = 0,
+    val year: Int = 0,
+    val filePath: String = ""
 ) {
     val albumArtUri: String
         get() = "content://media/external/audio/albumart/$albumId"
+
+    val artRequest: TrackArtRequest
+        get() = TrackArtRequest(trackUri = uri, folderPath = folderPath, albumId = albumId)
 }
 
 data class FolderGroup(
@@ -81,13 +109,14 @@ data class FolderGroup(
 )
 
 data class AlbumGroup(
+    val key: String,
     val id: Long,
     val name: String,
     val artist: String,
     val tracks: List<Track>
 ) {
-    val albumArtUri: String
-        get() = "content://media/external/audio/albumart/$id"
+    val coverArtRequest: TrackArtRequest
+        get() = tracks.firstOrNull()?.artRequest ?: TrackArtRequest(trackUri = "", albumId = id)
 }
 
 data class ArtistGroup(
@@ -103,7 +132,9 @@ data class QueueSummary(
     val positionMs: Long,
     val shuffleEnabled: Boolean,
     val repeatMode: RepeatMode,
-    val isActive: Boolean
+    val isActive: Boolean,
+    val sourceKey: String? = null,
+    val currentTrackTitle: String? = null
 )
 
 data class QueueItemModel(
@@ -124,11 +155,23 @@ data class KaraokePreferences(
     val mode: SeparationMode = SeparationMode.FULL_MIX,
     val reductionPercent: Int = 100,
     val pitchSemitones: Int = 0,
+    val playbackSpeed: Float = 1.0f,
     val latencyPreset: LatencyPreset = LatencyPreset.BALANCED,
     val preferAiModel: Boolean = true,
     val minDurationSec: Int = 15,
     val selectedFolderPaths: Set<String> = emptySet(),
-    val language: AppLanguage = AppLanguage.SYSTEM
+    val language: AppLanguage = AppLanguage.SYSTEM,
+    val autoCreateQueues: Boolean = true,
+    val showNotificationKaraokeButton: Boolean = true,
+    val multiArtistEnabled: Boolean = true,
+    val crossfadeSec: Int = 0,
+    val volumeNormalization: Boolean = false,
+    val widgetThemeStyle: WidgetThemeStyle = WidgetThemeStyle.ADAPTIVE,
+    val widgetOpacityPercent: Int = 78,
+    val widgetPillCorners: Boolean = true,
+    val widgetShowCover: Boolean = true,
+    val widgetShowKaraoke: Boolean = true,
+    val widgetShowFavorite: Boolean = false
 )
 
 sealed class FallbackReason {
@@ -142,6 +185,7 @@ sealed class SleepTimerState {
     data object Off : SleepTimerState()
     data object EndOfTrack : SleepTimerState()
     data class RemainingMinutes(val minutes: Int) : SleepTimerState()
+    data class RemainingTracks(val count: Int) : SleepTimerState()
 }
 
 sealed class ModelStatus {
@@ -174,5 +218,18 @@ data class PlaybackState(
     val repeatMode: RepeatMode = RepeatMode.OFF,
     val diagnostics: EngineDiagnostics = EngineDiagnostics(),
     val errorMessage: String? = null,
-    val sleepTimer: SleepTimerState = SleepTimerState.Off
+    val sleepTimer: SleepTimerState = SleepTimerState.Off,
+    val abLoopStartMs: Long? = null,
+    val abLoopEndMs: Long? = null
+)
+
+data class LyricLine(
+    val timeMs: Long?,
+    val text: String
+)
+
+data class TrackLyrics(
+    val lines: List<LyricLine>,
+    val isSynced: Boolean,
+    val fromFile: Boolean
 )

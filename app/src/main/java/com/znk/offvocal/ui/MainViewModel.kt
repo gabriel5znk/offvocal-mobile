@@ -4,10 +4,20 @@ import android.app.Application
 import androidx.annotation.StringRes
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.znk.offvocal.BuildConfig
 import com.znk.offvocal.OffVocalApp
 import com.znk.offvocal.R
 import com.znk.offvocal.audio.service.PlaybackService
+import com.znk.offvocal.data.db.FavoriteTrackEntity
+import com.znk.offvocal.data.db.PlayHistoryEntity
 import com.znk.offvocal.data.library.FolderPathMatcher
+import com.znk.offvocal.data.library.FullBackupCodec
+import com.znk.offvocal.data.library.M3uCodec
+import com.znk.offvocal.data.library.MusicoletBackupImporter
+import com.znk.offvocal.data.library.RestoredBackupData
+import com.znk.offvocal.data.library.StatsAggregator
+import com.znk.offvocal.data.library.StatsExporter
+import com.znk.offvocal.data.library.StatsPeriod
 import com.znk.offvocal.domain.model.AlbumGroup
 import com.znk.offvocal.domain.model.AppLanguage
 import com.znk.offvocal.domain.model.ArtistGroup
@@ -19,11 +29,16 @@ import com.znk.offvocal.domain.model.PlaybackState
 import com.znk.offvocal.domain.model.PlaylistSummary
 import com.znk.offvocal.domain.model.QueueItemModel
 import com.znk.offvocal.domain.model.QueueSummary
+import com.znk.offvocal.domain.model.RepeatMode
 import com.znk.offvocal.domain.model.SeparationMode
 import com.znk.offvocal.domain.model.Track
 import com.znk.offvocal.domain.model.TrackSortOrder
+import com.znk.offvocal.domain.model.WidgetThemeStyle
 import com.znk.offvocal.i18n.LocaleHelper
+import com.znk.offvocal.ui.widget.OffVocalWidgetProvider
+import java.io.InputStream
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -48,6 +63,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as OffVocalApp
     private val mediaRepo = app.mediaStoreRepository
     private val playlistRepo = app.playlistRepository
+    private val libraryMetaDao = app.database.libraryMetaDao()
     private val queueManager = app.queueManager
     private val prefsRepo = app.preferencesRepository
     private val modelManager = app.modelManager
@@ -55,6 +71,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _allTracks = MutableStateFlow<List<Track>>(emptyList())
     val allTracks: StateFlow<List<Track>> = _allTracks.asStateFlow()
+
+    private val liveTrackMap: StateFlow<Map<Long, Track>> = _allTracks
+        .map { list -> list.associateBy { it.id } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
@@ -98,35 +118,55 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         .map { list -> list.firstOrNull { it.isActive } ?: list.firstOrNull() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    val activeQueueItems: StateFlow<List<QueueItemModel>> = activeQueue
-        .flatMapLatest { queue ->
+    // Hydrates queue items with live MediaStore metadata so TrackInfo & artwork are always accurate.
+    val activeQueueItems: StateFlow<List<QueueItemModel>> = combine(
+        activeQueue.flatMapLatest { queue ->
             if (queue == null) flowOf(emptyList())
             else queueManager.observeQueueItems(queue.id).map { items ->
                 if (queue.shuffleEnabled) items.sortedBy { it.shuffleOrder }
                 else items.sortedBy { it.sortOrder }
             }
+        },
+        liveTrackMap
+    ) { items, trackById ->
+        if (trackById.isEmpty()) items
+        else items.map { item ->
+            val live = trackById[item.track.id]
+            if (live != null) item.copy(track = live) else item
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val playlists: StateFlow<List<PlaylistSummary>> = playlistRepo.observePlaylists()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val playlistMemberships: StateFlow<Map<Long, Set<Long>>> = playlistRepo.observePlaylistMemberships()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    private val favoriteIdList: StateFlow<List<Long>> = libraryMetaDao.observeFavoriteIds()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val favoriteIds: StateFlow<Set<Long>> = favoriteIdList
+        .map { it.toSet() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
+    val playHistory: StateFlow<List<PlayHistoryEntity>> = libraryMetaDao.observePlayHistory()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val allDeviceFolders: StateFlow<List<FolderGroup>> = _allTracks
         .combine(_hasAudioPermission) { tracks, _ -> mediaRepo.groupByFolder(tracks) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    val libraryTracks: StateFlow<List<Track>> = combine(_allTracks, preferences) { tracks, prefs ->
+        val selected = prefs.selectedFolderPaths
+        if (selected.isEmpty()) emptyList()
+        else tracks.filter { FolderPathMatcher.isInsideAnyRoot(it.folderPath, selected) }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     val filteredTracks: StateFlow<List<Track>> = combine(
-        _allTracks,
-        preferences,
+        libraryTracks,
         _searchQuery,
         _sortOrder
-    ) { tracks, prefs, query, sort ->
-        val selected = prefs.selectedFolderPaths
-        val folderScoped = if (selected.isEmpty()) {
-            emptyList()
-        } else {
-            tracks.filter { FolderPathMatcher.isInsideAnyRoot(it.folderPath, selected) }
-        }
+    ) { folderScoped, query, sort ->
         val q = query.trim().lowercase()
         val matching = if (q.isEmpty()) folderScoped
         else folderScoped.filter {
@@ -145,28 +185,56 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val folders: StateFlow<List<FolderGroup>> = combine(filteredTracks) { (tracks) ->
-        mediaRepo.groupByFolder(tracks)
+    val favoriteTracks: StateFlow<List<Track>> = combine(favoriteIdList, libraryTracks) { favIds, lib ->
+        if (favIds.isEmpty() || lib.isEmpty()) return@combine emptyList()
+        val byId = lib.associateBy { it.id }
+        favIds.mapNotNull { byId[it] }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val albums: StateFlow<List<AlbumGroup>> = combine(filteredTracks) { (tracks) ->
-        mediaRepo.groupByAlbum(tracks)
+    private val trackStats = libraryMetaDao.observeTrackStats()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val mostPlayedTracks: StateFlow<List<Track>> = combine(trackStats, libraryTracks) { stats, lib ->
+        if (stats.isEmpty() || lib.isEmpty()) return@combine emptyList()
+        val byId = lib.associateBy { it.id }
+        stats.filter { it.playCount > 0 }
+            .sortedWith(compareByDescending<com.znk.offvocal.data.db.TrackStatsEntity> { it.playCount }.thenByDescending { it.lastPlayedAt })
+            .take(50)
+            .mapNotNull { byId[it.mediaStoreId] }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    val artists: StateFlow<List<ArtistGroup>> = combine(filteredTracks) { (tracks) ->
-        mediaRepo.groupByArtist(tracks)
+    val recentlyPlayedTracks: StateFlow<List<Track>> = combine(trackStats, libraryTracks) { stats, lib ->
+        if (stats.isEmpty() || lib.isEmpty()) return@combine emptyList()
+        val byId = lib.associateBy { it.id }
+        stats.filter { it.lastPlayedAt > 0L }
+            .sortedByDescending { it.lastPlayedAt }
+            .take(50)
+            .mapNotNull { byId[it.mediaStoreId] }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    private fun localizedString(@StringRes resId: Int): String {
-        return LocaleHelper.applyLanguage(app, preferences.value.language).getString(resId)
+    val folders: StateFlow<List<FolderGroup>> = filteredTracks
+        .map { mediaRepo.groupByFolder(it) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val albums: StateFlow<List<AlbumGroup>> = filteredTracks
+        .map { mediaRepo.groupByAlbum(it) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val artists: StateFlow<List<ArtistGroup>> = combine(filteredTracks, preferences) { tracks, prefs ->
+        mediaRepo.groupByArtist(tracks, splitMultiArtists = prefs.multiArtistEnabled)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private fun localizedString(@StringRes resId: Int, vararg args: Any): String {
+        val ctx = LocaleHelper.applyLanguage(app, preferences.value.language)
+        return if (args.isEmpty()) ctx.getString(resId) else ctx.getString(resId, *args)
     }
 
     init {
         viewModelScope.launch {
             val defaultQueue = queueManager.ensureDefaultQueue(localizedString(R.string.queue_default_name))
-            val repeatMode = com.znk.offvocal.domain.model.RepeatMode.entries
+            val repeatMode = RepeatMode.entries
                 .firstOrNull { it.name == defaultQueue.repeatMode }
-                ?: com.znk.offvocal.domain.model.RepeatMode.OFF
+                ?: RepeatMode.OFF
             controller.setActiveQueue(defaultQueue.id, defaultQueue.shuffleEnabled, repeatMode)
         }
         viewModelScope.launch {
@@ -219,7 +287,158 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setSleepTimerMinutes(minutes: Int) = controller.setSleepTimerMinutes(minutes)
     fun setSleepAtEndOfTrack() = controller.setSleepAtEndOfTrack()
+    fun setSleepAfterTracks(count: Int) = controller.setSleepAfterTracks(count)
     fun cancelSleepTimer() = controller.cancelSleepTimer()
+
+    fun toggleAbLoop() = controller.toggleAbLoop()
+    fun clearAbLoop() = controller.clearAbLoop()
+
+    fun toggleFavorite(trackId: Long) {
+        viewModelScope.launch {
+            libraryMetaDao.toggleFavorite(trackId)
+        }
+    }
+
+    suspend fun buildHistoryCsvExport(): String {
+        val rows = libraryMetaDao.getAllPlayHistory()
+        return StatsExporter.toCsv(rows)
+    }
+
+    suspend fun buildHistoryJsonExport(): String {
+        val rows = libraryMetaDao.getAllPlayHistory()
+        val recap = StatsAggregator.computeRecap(rows, StatsPeriod.ALL_TIME)
+        return StatsExporter.toJson(
+            history = rows,
+            recap = recap,
+            favorites = favoriteTracks.value,
+            appVersion = BuildConfig.VERSION_NAME
+        )
+    }
+
+    fun clearListeningHistory() {
+        viewModelScope.launch {
+            libraryMetaDao.clearPlayHistory()
+            libraryMetaDao.clearTrackStats()
+        }
+    }
+
+    suspend fun exportPlaylistM3u(playlistId: Long): String {
+        val rawTracks = playlistRepo.getPlaylistTracks(playlistId)
+        val hydrated = rawTracks.map { liveTrackMap.value[it.id] ?: it }
+        return M3uCodec.exportM3u(hydrated)
+    }
+
+    suspend fun importPlaylistM3u(playlistName: String, rawM3u: String): Pair<Int, Int> {
+        val entries = M3uCodec.parseM3u(rawM3u)
+        if (entries.isEmpty()) return 0 to 0
+        val matched = M3uCodec.matchTracks(entries, _allTracks.value)
+        if (matched.isNotEmpty()) {
+            val cleanName = playlistName.substringBeforeLast('.').trim()
+                .ifEmpty { localizedString(R.string.playlists_new_default_name) }
+            val plId = playlistRepo.createPlaylist(cleanName, localizedString(R.string.playlists_new_default_name))
+            playlistRepo.addTracks(plId, matched, skipDuplicates = true)
+        }
+        return matched.size to entries.size
+    }
+
+    suspend fun importSingleMplPlaylist(fileName: String, rawBytes: ByteArray): Pair<Int, Int> {
+        val (matched, total) = MusicoletBackupImporter.importSingleMpl(rawBytes, _allTracks.value)
+        if (matched.isNotEmpty()) {
+            val cleanName = fileName.substringBeforeLast('.').trim()
+                .ifEmpty { localizedString(R.string.playlists_new_default_name) }
+            val plId = playlistRepo.createPlaylist(cleanName, localizedString(R.string.playlists_new_default_name))
+            playlistRepo.addTracks(plId, matched, skipDuplicates = true)
+        }
+        return matched.size to total
+    }
+
+    suspend fun buildFullBackupJson(): String {
+        val allPlaylists = playlists.value.map { summary ->
+            val raw = playlistRepo.getPlaylistTracks(summary.id)
+            summary.name to raw.map { liveTrackMap.value[it.id] ?: it }
+        }
+        val stats = trackStats.value
+        val history = libraryMetaDao.getAllPlayHistory()
+        return FullBackupCodec.exportBackupJson(
+            appVersion = BuildConfig.VERSION_NAME,
+            preferences = preferences.value,
+            playlists = allPlaylists,
+            favorites = favoriteTracks.value,
+            trackStats = stats,
+            trackById = liveTrackMap.value,
+            playHistory = history
+        )
+    }
+
+    suspend fun restoreFullBackupJson(rawJson: String): Triple<Int, Int, Int>? {
+        val restored = FullBackupCodec.parseBackupJson(rawJson, _allTracks.value) ?: return null
+        return applyRestoredBackup(restored)
+    }
+
+    suspend fun restoreMusicoletBackupZip(zipStream: InputStream): Triple<Int, Int, Int>? {
+        val restored = MusicoletBackupImporter.importBackupZip(app, zipStream, _allTracks.value) ?: return null
+        return applyRestoredBackup(restored)
+    }
+
+    private suspend fun applyRestoredBackup(restored: RestoredBackupData): Triple<Int, Int, Int> {
+        // Restore playlists (create new or append missing tracks into same-named playlist)
+        val existingByName = playlists.value.associateBy { it.name.trim().lowercase() }.toMutableMap()
+        var restoredPlaylists = 0
+        for (pl in restored.playlists) {
+            if (pl.tracks.isEmpty()) continue
+            val key = pl.name.trim().lowercase()
+            val existing = existingByName[key]
+            val plId = existing?.id ?: playlistRepo.createPlaylist(pl.name, localizedString(R.string.playlists_new_default_name))
+            playlistRepo.addTracks(plId, pl.tracks, skipDuplicates = true)
+            restoredPlaylists++
+        }
+
+        // Restore favorites
+        for (favId in restored.favoriteTrackIds) {
+            libraryMetaDao.insertFavorite(FavoriteTrackEntity(mediaStoreId = favId))
+        }
+
+        // Merge play counts (keep max count & latest timestamp so restoring never lowers counts)
+        for (st in restored.trackStats) {
+            val current = libraryMetaDao.getTrackStats(st.mediaStoreId)
+            val merged = com.znk.offvocal.data.db.TrackStatsEntity(
+                mediaStoreId = st.mediaStoreId,
+                playCount = maxOf(current?.playCount ?: 0, st.playCount),
+                lastPlayedAt = maxOf(current?.lastPlayedAt ?: 0L, st.lastPlayedAt)
+            )
+            libraryMetaDao.upsertTrackStats(merged)
+        }
+
+        // Merge play history deduplicating by (playedAt, title) and inserting in fast batches
+        val existingKeys = libraryMetaDao.getAllPlayHistory()
+            .map { "${it.playedAt}|${it.title.lowercase()}" }
+            .toHashSet()
+        val newHistoryRows = ArrayList<PlayHistoryEntity>(restored.playHistory.size)
+        for (row in restored.playHistory) {
+            val key = "${row.playedAt}|${row.title.lowercase()}"
+            if (existingKeys.add(key)) {
+                newHistoryRows.add(row)
+            }
+        }
+        newHistoryRows.chunked(500).forEach { batch ->
+            libraryMetaDao.insertPlayHistoryBatch(batch)
+        }
+
+        // Restore settings
+        restored.settings?.let { s ->
+            s.language?.let { prefsRepo.setLanguage(it) }
+            s.autoCreateQueues?.let { prefsRepo.setAutoCreateQueues(it) }
+            s.showNotificationKaraokeButton?.let { prefsRepo.setShowNotificationKaraokeButton(it) }
+            s.multiArtistEnabled?.let { prefsRepo.setMultiArtistEnabled(it) }
+            s.crossfadeSec?.let { prefsRepo.setCrossfadeSec(it) }
+            s.volumeNormalization?.let { prefsRepo.setVolumeNormalization(it) }
+            s.latencyPreset?.let { prefsRepo.setLatencyPreset(it) }
+            s.preferAiModel?.let { prefsRepo.setPreferAiModel(it) }
+            s.minDurationSec?.let { prefsRepo.setMinDurationSec(it) }
+        }
+
+        return Triple(restoredPlaylists, restored.favoriteTrackIds.size, newHistoryRows.size)
+    }
 
     fun saveQueueAsPlaylist(name: String, queueId: Long) {
         viewModelScope.launch {
@@ -230,32 +449,77 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    // --- Playback actions ---
+    // --- Playback actions with Musicolet automatic multi-queue support ---
 
-    fun playFromList(tracks: List<Track>, startIndex: Int) {
+    fun playFromSource(
+        sourceKey: String,
+        queueName: String,
+        tracks: List<Track>,
+        startIndex: Int = 0,
+        forceShuffle: Boolean? = null
+    ) {
         if (tracks.isEmpty()) return
         val q = _searchQuery.value.trim()
         if (q.length >= 2) recordSearchQuery(q)
         viewModelScope.launch {
-            val queue = queueManager.ensureDefaultQueue(localizedString(R.string.queue_default_name))
-            val selected = queueManager.replaceQueueAndSelect(queue.id, tracks, startIndex) ?: return@launch
+            controller.saveActiveQueuePositionNow()
+            val prefs = preferences.value
+            val result = queueManager.openOrCreateQueueForSource(
+                sourceKey = sourceKey,
+                queueName = queueName,
+                tracks = tracks,
+                startIndex = startIndex,
+                forceShuffle = forceShuffle,
+                autoCreateQueues = prefs.autoCreateQueues,
+                defaultQueueName = localizedString(R.string.queue_default_name)
+            ) ?: return@launch
+            val (queue, selected) = result
+            val repeatMode = RepeatMode.entries.firstOrNull { it.name == queue.repeatMode } ?: RepeatMode.OFF
+            val hydrated = liveTrackMap.value[selected.track.id] ?: selected.track
+            controller.setActiveQueue(queue.id, queue.shuffleEnabled, repeatMode)
             PlaybackService.ensureStarted(app)
-            controller.playTrack(queue.id, selected.itemId, selected.track, 0L)
+            controller.playTrack(queue.id, selected.itemId, hydrated, 0L)
         }
     }
 
-    fun playListShuffled(tracks: List<Track>) {
+    fun playInNewQueue(queueName: String, tracks: List<Track>, startIndex: Int = 0, forceShuffle: Boolean? = null) {
         if (tracks.isEmpty()) return
         viewModelScope.launch {
-            val queue = queueManager.ensureDefaultQueue(localizedString(R.string.queue_default_name))
-            val selected = queueManager.replaceQueueAndSelect(queue.id, tracks, 0, forceShuffle = true) ?: return@launch
-            val repeatMode = com.znk.offvocal.domain.model.RepeatMode.entries
-                .firstOrNull { it.name == queue.repeatMode }
-                ?: com.znk.offvocal.domain.model.RepeatMode.OFF
-            controller.setActiveQueue(queue.id, true, repeatMode)
+            controller.saveActiveQueuePositionNow()
+            val result = queueManager.playInNewQueue(
+                name = queueName,
+                tracks = tracks,
+                startIndex = startIndex,
+                forceShuffle = forceShuffle,
+                defaultName = localizedString(R.string.queue_new_default_name)
+            ) ?: return@launch
+            val (queue, selected) = result
+            val repeatMode = RepeatMode.entries.firstOrNull { it.name == queue.repeatMode } ?: RepeatMode.OFF
+            val hydrated = liveTrackMap.value[selected.track.id] ?: selected.track
+            controller.setActiveQueue(queue.id, queue.shuffleEnabled, repeatMode)
             PlaybackService.ensureStarted(app)
-            controller.playTrack(queue.id, selected.itemId, selected.track, 0L)
+            controller.playTrack(queue.id, selected.itemId, hydrated, 0L)
         }
+    }
+
+    fun playFromList(tracks: List<Track>, startIndex: Int) {
+        val q = _searchQuery.value.trim()
+        val (key, name) = if (q.isNotEmpty()) {
+            "search:${q.lowercase()}" to localizedString(R.string.queue_source_search, q)
+        } else {
+            "songs:all" to localizedString(R.string.playlists_smart_all)
+        }
+        playFromSource(key, name, tracks, startIndex, forceShuffle = null)
+    }
+
+    fun playListShuffled(tracks: List<Track>) {
+        playFromSource(
+            sourceKey = "songs:all",
+            queueName = localizedString(R.string.playlists_smart_all),
+            tracks = tracks,
+            startIndex = 0,
+            forceShuffle = true
+        )
     }
 
     fun playNextTracksInActiveQueue(tracks: List<Track>) {
@@ -269,8 +533,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun playQueueItem(item: QueueItemModel) {
         viewModelScope.launch {
             val selected = queueManager.selectItem(item.queueId, item.itemId, 0L) ?: return@launch
+            val hydrated = liveTrackMap.value[selected.track.id] ?: selected.track
             PlaybackService.ensureStarted(app)
-            controller.playTrack(item.queueId, selected.itemId, selected.track, 0L)
+            controller.playTrack(item.queueId, selected.itemId, hydrated, 0L)
         }
     }
 
@@ -286,7 +551,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun toggleShuffle() {
         viewModelScope.launch {
             val queue = activeQueue.value ?: queueManager.ensureDefaultQueue(localizedString(R.string.queue_default_name)).let {
-                QueueSummary(it.id, it.name, 0, it.currentItemId, it.positionMs, it.shuffleEnabled, com.znk.offvocal.domain.model.RepeatMode.OFF, true)
+                QueueSummary(it.id, it.name, 0, it.currentItemId, it.positionMs, it.shuffleEnabled, RepeatMode.OFF, true)
             }
             val enabled = queueManager.toggleShuffle(queue.id)
             controller.setActiveQueue(queue.id, enabled, queue.repeatMode)
@@ -305,24 +570,45 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun createQueue(name: String, makeActive: Boolean = true) {
         viewModelScope.launch {
+            if (makeActive) controller.saveActiveQueuePositionNow()
             val id = queueManager.createQueue(
                 name = name,
                 makeActive = makeActive,
                 defaultName = localizedString(R.string.queue_new_default_name)
             )
             if (makeActive) {
-                controller.setActiveQueue(id, false, com.znk.offvocal.domain.model.RepeatMode.OFF)
+                controller.setActiveQueue(id, false, RepeatMode.OFF)
             }
+        }
+    }
+
+    fun createQueueAndAddTracks(name: String, tracks: List<Track>) {
+        viewModelScope.launch {
+            val id = queueManager.createQueue(
+                name = name,
+                makeActive = false,
+                defaultName = localizedString(R.string.queue_new_default_name)
+            )
+            queueManager.appendTracks(id, tracks)
         }
     }
 
     fun switchQueue(queue: QueueSummary) {
         viewModelScope.launch {
+            val wasPlaying = controller.state.value.isPlaying
+            controller.saveActiveQueuePositionNow()
             queueManager.switchActiveQueue(queue.id)
-            controller.setActiveQueue(queue.id, queue.shuffleEnabled, queue.repeatMode)
+            val snapshot = queueManager.getQueueSnapshot(queue.id)
+            val repeatMode = RepeatMode.entries.firstOrNull { it.name == snapshot?.repeatMode } ?: queue.repeatMode
+            val shuffleEnabled = snapshot?.shuffleEnabled ?: queue.shuffleEnabled
+            val savedPos = snapshot?.positionMs ?: queue.positionMs
+            controller.setActiveQueue(queue.id, shuffleEnabled, repeatMode)
             val current = queueManager.getCurrentItem(queue.id)
             if (current != null) {
-                controller.playTrack(queue.id, current.itemId, current.track, queue.positionMs)
+                val hydrated = liveTrackMap.value[current.track.id] ?: current.track
+                if (wasPlaying) PlaybackService.ensureStarted(app)
+                controller.loadQueuePosition(queue.id, current.itemId, hydrated, savedPos, autoPlay = wasPlaying)
+            } else {
                 controller.pause()
             }
         }
@@ -333,13 +619,36 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun deleteQueue(queueId: Long) {
-        viewModelScope.launch { queueManager.deleteQueue(queueId) }
+        viewModelScope.launch {
+            val deletingActive = activeQueue.value?.id == queueId
+            queueManager.deleteQueue(queueId)
+            if (deletingActive) {
+                val nextActive = queueManager.ensureDefaultQueue(localizedString(R.string.queue_default_name))
+                val repeatMode = RepeatMode.entries.firstOrNull { it.name == nextActive.repeatMode } ?: RepeatMode.OFF
+                controller.setActiveQueue(nextActive.id, nextActive.shuffleEnabled, repeatMode)
+                val current = queueManager.getCurrentItem(nextActive.id)
+                if (current != null) {
+                    val hydrated = liveTrackMap.value[current.track.id] ?: current.track
+                    controller.loadQueuePosition(nextActive.id, current.itemId, hydrated, nextActive.positionMs, autoPlay = false)
+                } else {
+                    controller.pause()
+                }
+            }
+        }
     }
 
     fun playNextInActiveQueue(track: Track) {
         viewModelScope.launch {
             val queue = queueManager.ensureDefaultQueue(localizedString(R.string.queue_default_name))
             queueManager.insertNext(queue.id, track)
+        }
+    }
+
+    fun addToActiveQueue(tracks: List<Track>) {
+        if (tracks.isEmpty()) return
+        viewModelScope.launch {
+            val queue = queueManager.ensureDefaultQueue(localizedString(R.string.queue_default_name))
+            queueManager.appendTracks(queue.id, tracks)
         }
     }
 
@@ -351,8 +660,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { queueManager.removeItem(queueId, itemId) }
     }
 
+    fun removeItemsFromQueue(queueId: Long, itemIds: Set<Long>) {
+        if (itemIds.isEmpty()) return
+        viewModelScope.launch { queueManager.removeItems(queueId, itemIds) }
+    }
+
     fun moveQueueItem(queueId: Long, fromIndex: Int, toIndex: Int) {
         viewModelScope.launch { queueManager.moveItem(queueId, fromIndex, toIndex) }
+    }
+
+    fun moveQueueItemAfterCurrent(queueId: Long, itemId: Long) {
+        viewModelScope.launch { queueManager.moveItemAfterCurrent(queueId, itemId) }
+    }
+
+    fun removeQueueDuplicates(queueId: Long) {
+        viewModelScope.launch { queueManager.removeDuplicates(queueId) }
     }
 
     fun clearQueue(queueId: Long) {
@@ -364,11 +686,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     // --- Playlist actions ---
 
-    fun observePlaylistTracks(playlistId: Long) = playlistRepo.observePlaylistTracks(playlistId)
+    fun observePlaylistTracks(playlistId: Long): Flow<List<Pair<Long, Track>>> {
+        return combine(playlistRepo.observePlaylistTracks(playlistId), liveTrackMap) { items, byId ->
+            if (byId.isEmpty()) items
+            else items.map { (itemId, track) -> itemId to (byId[track.id] ?: track) }
+        }
+    }
 
     fun createPlaylist(name: String) {
         viewModelScope.launch {
             playlistRepo.createPlaylist(name, localizedString(R.string.playlists_new_default_name))
+        }
+    }
+
+    fun createPlaylistAndAddTracks(name: String, tracks: List<Track>) {
+        viewModelScope.launch {
+            val id = playlistRepo.createPlaylist(name, localizedString(R.string.playlists_new_default_name))
+            if (tracks.isNotEmpty()) {
+                playlistRepo.addTracks(id, tracks, skipDuplicates = true)
+            }
         }
     }
 
@@ -381,7 +717,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun addTracksToPlaylist(playlistId: Long, tracks: List<Track>) {
-        viewModelScope.launch { playlistRepo.addTracks(playlistId, tracks) }
+        viewModelScope.launch { playlistRepo.addTracks(playlistId, tracks, skipDuplicates = true) }
+    }
+
+    fun addTracksToPlaylists(playlistIds: Set<Long>, tracks: List<Track>) {
+        viewModelScope.launch { playlistRepo.addTracksToPlaylists(playlistIds, tracks) }
+    }
+
+    fun removeTracksFromPlaylists(playlistIds: Set<Long>, tracks: List<Track>) {
+        viewModelScope.launch {
+            playlistRepo.removeTracksFromPlaylists(playlistIds, tracks.map { it.id })
+        }
     }
 
     fun removePlaylistItem(itemId: Long) {
@@ -392,14 +738,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { playlistRepo.moveItem(playlistId, fromIndex, toIndex) }
     }
 
-    fun playPlaylist(playlistId: Long, startIndex: Int = 0) {
+    fun playPlaylist(playlistId: Long, playlistName: String? = null, startIndex: Int = 0, forceShuffle: Boolean? = null) {
         viewModelScope.launch {
-            val tracks = playlistRepo.getPlaylistTracks(playlistId)
+            val rawTracks = playlistRepo.getPlaylistTracks(playlistId)
+            val tracks = rawTracks.map { liveTrackMap.value[it.id] ?: it }
             if (tracks.isNotEmpty()) {
-                val queue = queueManager.ensureDefaultQueue(localizedString(R.string.queue_default_name))
-                val selected = queueManager.replaceQueueAndSelect(queue.id, tracks, startIndex) ?: return@launch
-                PlaybackService.ensureStarted(app)
-                controller.playTrack(queue.id, selected.itemId, selected.track, 0L)
+                val resolvedName = playlistName
+                    ?: playlists.value.firstOrNull { it.id == playlistId }?.name
+                    ?: localizedString(R.string.playlists_new_default_name)
+                playFromSource(
+                    sourceKey = "playlist:$playlistId",
+                    queueName = resolvedName,
+                    tracks = tracks,
+                    startIndex = startIndex,
+                    forceShuffle = forceShuffle
+                )
             }
         }
     }
@@ -418,12 +771,64 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { prefsRepo.setPitchSemitones(semitones) }
     }
 
+    fun setPlaybackSpeed(speed: Float) {
+        viewModelScope.launch { prefsRepo.setPlaybackSpeed(speed) }
+    }
+
     fun setLatencyPreset(preset: LatencyPreset) {
         viewModelScope.launch { prefsRepo.setLatencyPreset(preset) }
     }
 
     fun setPreferAiModel(preferAi: Boolean) {
         viewModelScope.launch { prefsRepo.setPreferAiModel(preferAi) }
+    }
+
+    fun setAutoCreateQueues(enabled: Boolean) {
+        viewModelScope.launch { prefsRepo.setAutoCreateQueues(enabled) }
+    }
+
+    fun setShowNotificationKaraokeButton(enabled: Boolean) {
+        viewModelScope.launch { prefsRepo.setShowNotificationKaraokeButton(enabled) }
+    }
+
+    fun setMultiArtistEnabled(enabled: Boolean) {
+        viewModelScope.launch { prefsRepo.setMultiArtistEnabled(enabled) }
+    }
+
+    fun setCrossfadeSec(seconds: Int) {
+        viewModelScope.launch { prefsRepo.setCrossfadeSec(seconds) }
+    }
+
+    fun setVolumeNormalization(enabled: Boolean) {
+        viewModelScope.launch { prefsRepo.setVolumeNormalization(enabled) }
+    }
+
+    fun setWidgetThemeStyle(style: WidgetThemeStyle) {
+        viewModelScope.launch {
+            prefsRepo.setWidgetThemeStyle(style)
+            OffVocalWidgetProvider.requestUpdate(app)
+        }
+    }
+
+    fun setWidgetOpacityPercent(percent: Int) {
+        viewModelScope.launch {
+            prefsRepo.setWidgetOpacityPercent(percent)
+            OffVocalWidgetProvider.requestUpdate(app)
+        }
+    }
+
+    fun setWidgetPillCorners(pill: Boolean) {
+        viewModelScope.launch {
+            prefsRepo.setWidgetPillCorners(pill)
+            OffVocalWidgetProvider.requestUpdate(app)
+        }
+    }
+
+    fun setWidgetShowKaraoke(show: Boolean) {
+        viewModelScope.launch {
+            prefsRepo.setWidgetShowKaraoke(show)
+            OffVocalWidgetProvider.requestUpdate(app)
+        }
     }
 
     fun setMinDurationSec(seconds: Int) {

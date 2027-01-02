@@ -1,31 +1,34 @@
 # OffVocal Mobile
 
-Reproductor de música local para **Android (API 26+ / Android 8.0+)** construido con **Kotlin, Gradle y Jetpack Compose (Material 3)**, inspirado en el flujo de trabajo de **Musicolet** e integrado con **separación vocal en tiempo semi-real 100% local**.
+Reproductor de música offline **open source**, liviano y 100 % gratuito para **Android (API 26+ / Android 8.0+)** construido con **Kotlin, Gradle y Jetpack Compose (Material 3)**. Pensado para funcionar tanto como reproductor diario sin distracciones (inspirado en el flujo de trabajo de **Musicolet**) como estudio de **separación vocal IA en tiempo semi-real 100 % local**.
 
-Todo el procesamiento de audio ocurre en el dispositivo mediante un buffer circular en memoria RAM, sin subir audio a servidores externos y sin guardar copias instrumentales en disco.
+- **Web oficial y descarga directa:** [gabriel5znk.github.io/offvocal-mobile](https://gabriel5znk.github.io/offvocal-mobile/)
+- **Releases firmados:** [GitHub Releases](https://github.com/gabriel5znk/offvocal-mobile/releases)
+- **Sin anuncios, sin telemetría, sin cuentas, sin modo pago y sin relleno social ni pestañas de "Descubrir".**
 
 ---
 
 ## Características principales
 
-### Reproductor local estilo Musicolet
-- **Carpetas seleccionadas desde el sistema (`OpenDocumentTree`)**: eliges uno o más directorios raíz ordenados y la biblioteca incluye automáticamente todas sus subcarpetas con audio (sin mezclar notas de voz ni sonidos del sistema).
-- **Biblioteca completa y fluida**: pestañas de **Canciones**, **Carpetas**, **Álbumes** (cuadrícula visual de 3 columnas) y **Artistas**, con ordenación configurable, `FastScrollbar` arrastrable con indicador de letra/posición y búsqueda con historial persistente.
-- **Múltiples colas independientes (Room)**: crea, renombra, elimina y alterna entre distintas colas conservando la pista actual, la posición, el estado de repetición y el modo aleatorio de cada una.
-- **Modo aleatorio real (Fisher-Yates)**: refleja el orden barajado real en la pantalla de Cola, permite reordenar pistas, saltar a la canción actual, buscar dentro de la cola y guardar la cola actual como playlist.
-- **Listas de reproducción locales**: playlists persistentes (crear, renombrar, reordenar, eliminar) junto con listas inteligentes (*Todas las canciones* y *Agregadas recientemente*).
-- **Reproducción en segundo plano**: `ForegroundService` con `MediaSessionCompat`, controles en notificación, gestión de `AudioFocus`, pausa al desconectar auriculares y temporizador de apagado (por minutos o al finalizar la pista actual).
-- **Información detallada de pista**: inspección de metadatos y formato de audio (códec, frecuencia de muestreo, bitrate y canales vía `MediaExtractor`).
+### Reproductor local diario (estilo Musicolet, 100 % desbloqueado)
+- **Modo normal por defecto**: al instalar por primera vez reproduce en modo **Original** (paso directo sin procesamiento IA ni consumo extra de batería) y recuerda tu última selección si cambias a karaoke.
+- **Carpetas nativas con subcarpetas (`OpenDocumentTree`)**: eliges tus directorios de música ordenados y se indexan automáticamente todas sus subcarpetas con audio, dejando fuera notas de voz y sonidos del sistema.
+- **Multicolas automáticas independientes (Room)**: reproducir otra carpeta, álbum, artista, lista o búsqueda abre o reutiliza su propia cola guardando pista, posición exacta en milisegundos, repetición y orden aleatorio Fisher-Yates (hasta 20 colas).
+- **Gestión fluida de colas y listas**: arrastre táctil (`drag-and-drop`) en colas y playlists, selección múltiple por pulsación larga en Canciones, Carpetas, Álbumes, Artistas y Colas, opción *Poner como siguiente*, eliminación de duplicados y diálogo unificado de listas (agregar/quitar con estado de pertenencia y creación en el sitio).
+- **Portadas exactas y multiartista inteligente**: carga de carátulas por archivo (evitando colisiones de `album_id` en MediaStore), visor de portada en pantalla completa con descarga a `Pictures/OffVocal` y separación inteligente de múltiples artistas sin dividir nombres de bandas.
+- **Migración desde Musicolet y respaldos abiertos**:
+  - Importación directa de respaldos `.zip` de Musicolet (listas `.mpl` cifradas, recuentos de `DB_SONGS_LOG` e historial mensual `PCs_M_YYYY.m` y anual `PCs_Y_YYYY`).
+  - Importación/exportación de listas `.m3u` / `.m3u8` e importación de `.mpl` sueltos.
+  - Respaldo y restauración completa de OffVocal en formato **JSON abierto** (listas, favoritas, recuentos, historial y ajustes).
+- **Estadísticas locales y recaps compartibles**: historial en SQLite con umbral anti-saltos de 30 segundos, filtros (7 días, Por mes, Por año, Todo), vista previa y exportación/compartición de imágenes PNG (`1080x1520`) con las portadas de tu top 5 de canciones, además de exportación de datos en **JSON** y **CSV**.
+- **Widget personalizable y controles del sistema**: pantalla nativa de configuración del widget sobre tu fondo de pantalla real (tema Claro, Oscuro, Sistema o Adaptativo por portada, transparencia `0%–100%`, forma cápsula/redondeada y toggles de portada, karaoke y favoritas), más botón configurable de modo karaoke en la notificación y pantalla de bloqueo.
+- **Utilidades de reproducción**: letras locales `.lrc` sincronizadas e ID3v2 incrustadas, bucle A–B, crossfade (`0–6 s`), nivelación suave de volumen, temporizador de apagado (minutos, fin de pista o número de canciones) e información técnica de archivo vía `MediaExtractor`.
 
-### Separación vocal en tiempo semi-real (100% local)
-- **Sin caché de stems en disco**: el decodificador (`MediaExtractor` + `MediaCodec`) realiza lectura adelantada hacia un `StemRingBuffer` acotado en RAM (hasta 8 s / ~5.6 MB). El único almacenamiento persistente es el modelo ONNX (`~38 MB`).
-- **Motor neuronal `Spleeter 2-stems FP16`**: descargado bajo demanda desde `huggingface.co` con verificación obligatoria de integridad **SHA-256**, ejecutado localmente sobre `onnxruntime-android` con STFT/iSTFT continuo (COLA overlap-add), máscara Wiener suave (`beta = 1.25`), crossfade entre inferencias, preservación de sub-graves (`65–95 Hz`) y extensión >11 kHz de platillos estéreo.
-- **Auto-calibración RTF y fallback estéreo**: un *warm-up* mide el tiempo real de inferencia del dispositivo, selecciona automáticamente el preset de buffer sostenible (`1.0 s`, `1.8 s`, `3.0 s`, `4.5 s`) y, si el hardware no sostiene tiempo real, cambia automáticamente a un separador **estéreo Mid/Side con VAD espectral armónico**.
-- **Controles de karaoke en vivo**:
-  - Modos **Original** (con *bypass* directo sin inferencia para ahorrar batería), **Instrumental** y **Solo voz**.
-  - Atenuación configurable de `0%` a `100%` en pasos exactos de `5%`.
-  - Transposición de tono de `-12` a `+12` semitonos sin alterar la velocidad.
-  - Panel de diagnóstico técnico (motor activo, preset, llenado del buffer RAM, RTF medido y underruns).
+### Separación vocal en tiempo semi-real (100 % local en RAM)
+- **Sin caché de stems en disco**: decodificación (`MediaExtractor` + `MediaCodec`) con lectura adelantada hacia un `StemRingBuffer` acotado en RAM (hasta 8 s / ~5.6 MB). El único archivo persistente es el modelo ONNX opcional (`~38 MB`).
+- **Motor neuronal `Spleeter 2-stems FP16`**: descargado bajo demanda desde `huggingface.co` con verificación obligatoria **SHA-256**, ejecutado localmente sobre `onnxruntime-android` con STFT/iSTFT continuo, máscara Wiener suave (`beta = 1.25`), crossfade entre inferencias, preservación de subgraves (`65–95 Hz`) y extensión >11 kHz de platillos estéreo.
+- **Auto-calibración RTF y respaldo estéreo**: mide el rendimiento en el dispositivo y selecciona el margen de búfer adecuado; si la CPU no sostiene IA en tiempo real, cambia automáticamente a separación estéreo Mid/Side.
+- **Controles de karaoke en vivo**: modos **Original**, **Instrumental** y **Solo voz** (reducción `0%–100%`), transposición de tono (`-12` a `+12` semitonos) y velocidad independiente (`0.5x–2.0x`).
 
 ---
 
@@ -38,20 +41,22 @@ app/src/main/java/com/znk/offvocal/
 │   ├── decode/      # PcmDecoder (MediaExtractor + MediaCodec -> Float32 estéreo)
 │   ├── dsp/         # MixedRadixFFT, StreamingSTFT/ISTFT, Resampler, StereoFallbackSeparator, StereoPitchShifter
 │   ├── output/      # AudioTrackOutput (PCM_FLOAT con fallback automático a PCM_16BIT)
-│   ├── pipeline/    # PlaybackController, StemRingBuffer (RAM) y StemMixer (soft-limiter -0.2 dBFS)
-│   └── service/     # PlaybackService (ForegroundService + MediaSessionCompat + AudioFocus)
+│   ├── pipeline/    # PlaybackController, StemRingBuffer (RAM) y StemMixer
+│   └── service/     # PlaybackService (ForegroundService + MediaSessionCompat + AudioFocus + acciones de widget/notificación)
 ├── data/
-│   ├── db/          # Room (queues, queue_items, playlists, playlist_items)
-│   ├── library/     # MediaStoreRepository, FolderUriResolver, PlaylistRepository, TrackAudioInfo
+│   ├── db/          # Room v3 (queues, queue_items, playlists, playlist_items, favorite_tracks, track_stats, play_history)
+│   ├── library/     # MediaStoreRepository, TrackArtworkLoader, BackupAndPlaylistIo, MusicoletBackupImporter, ListeningStatsEngine, RecapImageRenderer, LyricsLoader
 │   ├── models/      # ModelCatalog y ModelManager (descarga HTTPS + verificación SHA-256)
 │   └── prefs/       # PreferencesRepository (DataStore)
 ├── domain/
 │   ├── model/       # Contratos de dominio y estados de reproducción
 │   └── queue/       # QueueManager y ShufflePlanner (Fisher-Yates)
+├── i18n/            # LocaleHelper (inglés por defecto + español)
 └── ui/
     ├── theme/       # Tema oscuro OLED Material 3
-    ├── components/  # TrackRow, FastScrollbar, MiniPlayerBar, TrackInfoDialog, FolderSelectorDialog
-    └── screens/     # LibraryScreen, QueueScreen, PlaylistsScreen, PlayerScreen, SettingsScreen
+    ├── components/  # TrackRow, FastScrollbar, MiniPlayerBar, PlaylistMembershipDialog, QueuePickerDialog, TrackInfoDialog
+    ├── screens/     # LibraryScreen, QueueScreen, PlaylistsScreen, PlayerScreen, StatsScreen, SettingsScreen
+    └── widget/      # OffVocalWidgetProvider y WidgetConfigActivity
 ```
 
 ---
@@ -70,19 +75,25 @@ sdk.dir=/ruta/a/tu/Android/Sdk
 
 ## Compilación y pruebas
 
-1. Ejecutar pruebas unitarias JVM (lógica de colas/shuffle, DSP FFT/STFT/ring-buffer/mixer y resolución recursiva de carpetas):
+1. Ejecutar pruebas unitarias JVM:
 
 ```bash
 ./gradlew testDebugUnitTest
 ```
 
-2. Compilar el APK de depuración:
+2. Compilar el APK de depuración (`com.znk.offvocal.debug`, instalable junto a la release):
 
 ```bash
 ./gradlew assembleDebug
 ```
 
-El APK generado queda en `app/build/outputs/apk/debug/app-debug.apk`.
+3. Compilar el APK de producción firmado (requiere `keystore.properties` o variables `OFFVOCAL_KEYSTORE_*`; ver [keystore.properties.example](keystore.properties.example)):
+
+```bash
+./gradlew assembleRelease
+```
+
+El APK release optimizado con `abiFilters` (`arm64-v8a`, `armeabi-v7a`) y R8 pesa `~33 MB` y queda en `app/build/outputs/apk/release/app-release.apk`.
 
 ---
 
@@ -90,7 +101,7 @@ El APK generado queda en `app/build/outputs/apk/debug/app-debug.apk`.
 
 - **Lenguaje**: Kotlin 2.0
 - **UI**: Jetpack Compose + Material 3 + Coil
-- **Persistencia**: Room (KSP) + DataStore Preferences
+- **Persistencia**: Room v3 (KSP) + DataStore Preferences
 - **Inferencia IA**: `onnxruntime-android` (Spleeter 2-stems FP16)
 - **Audio**: `MediaExtractor`, `MediaCodec`, `AudioTrack`, `MediaSessionCompat`
 - **Build**: Gradle 8.10.2 (Kotlin DSL + Version Catalog)

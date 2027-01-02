@@ -1,0 +1,26 @@
+# OffVocal Mobile
+
+> Free, open-source, lightweight offline music player for Android 8.0+ with optional on-device AI vocal separation (karaoke) running in RAM. Zero ads, zero telemetry, zero paywalls, zero social feeds or "Discover" clutter.
+
+## Canonical Links
+- Website: https://gabriel5znk.github.io/offvocal-mobile/
+- Full LLM Reference: https://gabriel5znk.github.io/offvocal-mobile/llms-full.txt
+- Source Code (GitHub): https://github.com/gabriel5znk/offvocal-mobile
+- Latest Signed APK Release: https://github.com/gabriel5znk/offvocal-mobile/releases/latest
+- Direct APK Download: https://github.com/gabriel5znk/offvocal-mobile/releases/latest/download/app-release.apk
+
+## Core Summary
+- **Category:** Offline local music player + semi-real-time on-device vocal separator for Android.
+- **Price & Licensing:** 100% free and open source. No Pro paywalls, no subscriptions, no ads, no analytics, no accounts.
+- **Size & Efficiency:** Signed release APK ~33 MB (~22–25 MB installed on 64-bit ARM devices via `abiFilters` + R8 shrinking).
+- **Default Behavior:** Starts in normal **Original** audio playback mode (direct bypass, zero AI overhead). Switching to **Instrumental** or **Vocals only** persists your last selected mode across tracks.
+- **Languages:** English (default fallback) and Spanish (`en`, `es`).
+- **Platform:** Android 8.0+ (API 26), `compileSdk 35`, built with Kotlin 2.0, Jetpack Compose, Material 3, Room SQLite, DataStore, Coil, MediaSessionCompat, and ONNX Runtime.
+
+## Key Capabilities
+- **Automatic Multiple Queues:** Playing another folder, album, artist, playlist, or search creates/reuses a separate queue automatically while saving your exact track, timestamp, repeat mode, and Fisher-Yates shuffle order.
+- **Library & Organization:** Native recursive folder picker (`OpenDocumentTree`), Songs / Folders / Albums / Artists tabs, per-file album artwork extraction (prevents MediaStore `album_id` collisions), fullscreen cover viewer + gallery download, smart multi-artist splitting (keeps band names intact), long-press multi-select, and tactile drag-and-drop reordering.
+- **Musicolet Migration & Open Backups:** Direct import of Musicolet `.zip` backups (encrypted `.mpl` playlists, `DB_SONGS_LOG` play counts, monthly `PCs_M_YYYY.m` and yearly `PCs_Y_YYYY` history), standalone `.mpl`, `.m3u`/`.m3u8` import/export, and OffVocal open JSON full backup/restore.
+- **Listening Stats & Recaps:** 100% local Room history with a 30-second anti-skip threshold, 7-day / Monthly / Annual / All-time stats, previewable and shareable PNG recap posters featuring top-5 album covers, and CSV/JSON data export.
+- **Playback & Karaoke Tools:** Optional on-device Spleeter 2-stems FP16 ONNX model (~38 MB, SHA-256 verified) with bounded 8 s RAM `StemRingBuffer` (zero stems written to disk) and automatic Mid/Side fallback; pitch shift (`±12` semitones), playback speed (`0.5x–2.0x`), A–B loop, local synced `.lrc` & embedded ID3 lyrics, crossfade (`0–6 s`), RMS volume leveling, sleep timer by minutes or tracks.
+- **System Integration:** Wallpaper-backed customizable home-screen widget (adaptive/light/dark/system theme, transparency, capsule/rounded shape, cover/karaoke/favorites toggles) and configurable notification/lockscreen Karaoke toggle.

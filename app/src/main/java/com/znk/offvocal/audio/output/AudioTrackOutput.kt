@@ -3,6 +3,7 @@ package com.znk.offvocal.audio.output
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import android.media.PlaybackParams
 
 class AudioTrackOutput(
     private val sampleRate: Int = 44100
@@ -12,12 +13,29 @@ class AudioTrackOutput(
     private var useFloatEncoding = true
     private var pcm16Scratch = ShortArray(0)
 
+    @Volatile
+    private var playbackSpeed: Float = 1.0f
+
+    @Synchronized
+    fun setPlaybackSpeed(speed: Float) {
+        val clamped = speed.coerceIn(0.5f, 2.0f)
+        playbackSpeed = clamped
+        val current = track
+        if (current != null &&
+            current.state == AudioTrack.STATE_INITIALIZED &&
+            current.playState == AudioTrack.PLAYSTATE_PLAYING
+        ) {
+            applyPlaybackSpeed(current, clamped)
+        }
+    }
+
     @Synchronized
     fun ensureStarted() {
         val current = track
         if (current != null && current.state == AudioTrack.STATE_INITIALIZED) {
             if (current.playState != AudioTrack.PLAYSTATE_PLAYING) {
                 current.play()
+                applyPlaybackSpeed(current, playbackSpeed)
             }
             return
         }
@@ -27,7 +45,19 @@ class AudioTrackOutput(
         } ?: buildTrack(AudioFormat.ENCODING_PCM_16BIT)?.also {
             useFloatEncoding = false
         }
-        track?.play()
+        track?.let {
+            it.play()
+            applyPlaybackSpeed(it, playbackSpeed)
+        }
+    }
+
+    private fun applyPlaybackSpeed(audioTrack: AudioTrack, speed: Float) {
+        runCatching {
+            val params = PlaybackParams()
+                .setSpeed(speed.coerceIn(0.5f, 2.0f))
+                .setPitch(1.0f)
+            audioTrack.playbackParams = params
+        }
     }
 
     private fun buildTrack(encoding: Int): AudioTrack? {

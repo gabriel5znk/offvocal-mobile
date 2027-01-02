@@ -26,9 +26,47 @@
 - [x] **Release `v0.2.0`:** `versionCode = 2`, `versionName = "0.2.0"`, `changelog/v0.2.0.md` cerrado, `app-release.apk` firmado con `CN=gabriel5znk` y publicado en GitHub Releases; verificado en vivo en GitHub Pages (`86 530 901` bytes).
 - [x] **Blindaje de despliegue GitHub Pages:** regla `v*` añadida en `Settings -> Environments -> github-pages`, `pages.yml` endurecido (checkout de `main` en eventos `release`, validación `PK` + tamaño y generación de `apk-meta.json`) y `docs/app.js` actualizado para no servir nunca un APK local desactualizado.
 - [x] **Release `v0.2.1` (hotfix):** `versionCode = 3`, `versionName = "0.2.1"`, `changelog/v0.2.1.md` cerrado; corregido crash inmediato al abrir por `LocalActivityResultRegistryOwner` / `LocalOnBackPressedDispatcherOwner` en `MainActivity.kt` y publicado el APK firmado en GitHub Releases.
+- [x] **Pulido integral estilo Musicolet #6 (en `unreleased.md`):**
+  - Corrección definitiva de portadas y metadatos (`TrackArtworkFetcher` por archivo + `LibraryGroupingHelper` inmune a colisiones de `albumId` + hidratación viva en colas y listas + portada en notificación/MediaSession).
+  - Migración Room v1→v2 (`queues.sourceKey`, `favorite_tracks`, `track_stats`).
+  - Multicolas automáticas por origen (carpeta, álbum, artista, lista, búsqueda, todas las canciones) con guardado de posición y tope de 20 colas.
+  - Drag-and-drop funcional en `QueueScreen` y `PlaylistsScreen`, opción "Poner como siguiente en la cola" y eliminación de duplicados.
+  - `PlaylistMembershipDialog` estilo Musicolet (Agregar/Eliminar con checkboxes, estado de pertenencia y creación inline de lista) + `QueuePickerDialog` con creación inline + selección múltiple + compartir + ir a álbum/artista/carpeta.
+  - Listas inteligentes ampliadas (Favoritas, Más escuchadas, Reproducidas recientemente, Agregadas recientemente, Todas las canciones).
+  - Velocidad de reproducción (`0.5x–2.0x`), bucle A–B, lector de letras locales (`.lrc` sincronizadas + ID3v2 `USLT`), temporizador por canciones y `PlayerScreen` libre de jerga técnica (estabilidad en lenguaje claro y datos técnicos plegados en Ajustes).
+  - Pruebas unitarias nuevas (`LibraryGroupingHelperTest`, `LyricsParserTest`, `ShufflePlannerTest`) y paridad EN/ES (`260` cadenas, `9` plurales).
+- [x] **Pulido diario, estadísticas/recap y exportación #7 (en `unreleased.md`):**
+  - Portada más grande en `PlayerScreen` + visor en pantalla completa con descarga directa a galería (`Pictures/OffVocal`) sin pérdida de calidad.
+  - Controles de Tono y Velocidad replegados tras un botón compacto (`Tono / Velocidad`) que muestra valores activos cuando están modificados.
+  - Corrección de `shareTracks` (`findActivity()` / `FLAG_ACTIVITY_NEW_TASK` + `ClipData`) para compartir archivos de audio desde el contexto localizado.
+  - Selección múltiple por pulsación larga extendida a Carpetas, Álbumes y Artistas además de Canciones.
+  - Auditoría y mejora del historial de reproducciones: migración Room v2→v3 (`play_history` con metadatos inmutables, `listenedMs`, `completed`, `separationMode`), umbral anti-saltos de 30 s (50% en pistas cortas), pantalla `StatsScreen` (7d / 30d / año / todo) y exportación en JSON y CSV vía `CreateDocument`.
+  - Pruebas `ListeningStatsEngineTest` en verde y paridad EN/ES (`288` cadenas, `13` plurales).
+  - Configurado `applicationIdSuffix = ".debug"` y `OffVocal Debug` según `android-build-guard`.
+- [x] **Optimización de tamaño y funciones de reproductor completo #8 (en `unreleased.md`):**
+  - `abiFilters` (`arm64-v8a`, `armeabi-v7a`) y R8 (`isMinifyEnabled = true`, `isShrinkResources = true`) reduciendo `app-release.apk` a `33.5 MB` (`~22–25 MB` instalados en 64-bit).
+  - Importar/exportar listas `.m3u`/`.m3u8` (compatibles con Musicolet) y respaldo/restauración completa en JSON abierto (listas, favoritas, recuentos, historial y ajustes).
+  - Botón configurable de karaoke en notificación y pantalla de bloqueo (`PlaybackStateCompat.CustomAction` + `NotificationCompat.Action`).
+  - Widget adaptable en pantalla de inicio (`OffVocalWidgetProvider`: diseño compacto `4x1` y expandido `4x2+` con portada, controles y botón karaoke).
+  - Recaps por mes pasado y por año en `StatsScreen` con generador de imagen PNG (`1080×1350`) para guardar en galería o compartir vía `FileProvider`.
+  - Funciones tipo Musicolet Pro gratuitas: soporte multi-artista inteligente (`ArtistSplitter`), crossfade (2/4/6 s) y nivelación suave de volumen.
+  - 25 pruebas unitarias en verde (`BackupAndMultiArtistTest`, `ListeningStatsEngineTest`, etc.) y paridad EN/ES (`321` cadenas, `13` plurales).
+- [x] **Compatibilidad con respaldos `.zip`/`.mpl` de Musicolet, rediseño de widget y corrección táctil en colas #9 (en `unreleased.md`):**
+  - Importador de respaldos `.zip` y playlists `.mpl` de Musicolet (`MusicoletBackupImporter.kt`): descifrado Blowfish, normalización de rutas SAF/`COL_LOGPATH`, importación de listas, `DB_SONGS_LOG` y estadísticas `PCs_M_YYYY.m`/`PCs_Y_YYYY` con inserción por lotes en Room.
+  - Vista previa en pantalla completa en `StatsScreen` para la imagen PNG del resumen mensual/anual antes de elegir Descargar o Compartir.
+  - Rediseño integral del widget (`OffVocalWidgetProvider.kt` + `offvocal_widget_info.xml` `minHeight=40dp`): fila única `4x1` estilo cápsula/barra con botón play/pausa sobre portada sin texto recortado, modo `4x2+` limpio, color adaptativo por portada / Oscuro / Claro, opacidad `0%–100%`, esquinas cápsula/redondeadas, botón karaoke opcional y vista previa en tiempo real en `SettingsScreen`.
+  - Actividad nativa de configuración del widget (`WidgetConfigActivity` + `android:configure` + `widgetFeatures="reconfigurable"` + `Theme.OffVocalWidgetConfig` sobre el fondo de pantalla real): vista previa en vivo, tema (Claro / Oscuro / Sistema / Adaptativo a portada), transparencia `0%–100%`, forma cápsula/redondeada, y toggles de portada, botón karaoke y favoritas (`ACTION_TOGGLE_FAVORITE`); `SettingsScreen` simplificado con botón directo a esa pantalla.
+  - Drag-and-drop definitivamente estabilizado en `QueueScreen` y `PlaylistsScreen` moviendo `pointerInput` al `Box` padre estacionario con `userScrollEnabled = draggedItemId == null` y aislando `combinedClickable` fuera del manejador izquierdo (resuelve la cancelación a <0.5s al cambiar la cadena de modificadores de la fila).
+  - 27 pruebas unitarias en verde (incluyendo verificación explícita de modo por defecto `SeparationMode.FULL_MIX` en primera instalación) y paridad EN/ES (`337` cadenas, `13` plurales).
+- [x] **Sitio `docs/` actualizado con SEO, GEO, AEO y LLMO #10 (en `unreleased.md`):**
+  - Renovados `docs/index.html`, `docs/styles.css` y `docs/app.js` (67 claves EN/ES verificadas) con propuesta completa de reproductor diario + karaoke local, acordeón FAQ nativo y JSON-LD (`WebSite`, `SoftwareApplication`, `FAQPage`).
+  - Añadidos `docs/llms.txt`, `docs/llms-full.txt`, `docs/robots.txt` y `docs/sitemap.xml` para indexación por buscadores y agentes de IA en GitHub Pages.
+
+- [x] **Release `v0.3.0` (`versionCode = 4`):** `changelog/v0.3.0.md` cerrado, `README.md` y `docs/` renovados, APK release firmado (`~33.5 MB`) y publicación en GitHub Releases.
 
 ## Pendiente para futuros ciclos
-- [ ] Mejoras opcionales futuras: letras locales `.lrc`, drag-and-drop en cola, o migración de DSP a C++ (NDK/Oboe) si se requiere.
+- [ ] Prueba en dispositivo físico y preparación de release (`v0.3.0`) cuando el usuario lo indique.
+- [ ] Mejoras opcionales futuras: importación/exportación `.m3u` o migración de DSP a C++ (NDK/Oboe) si se requiere en gama baja.
 
 ## Problemas conocidos / Riesgos a vigilar
 - **Rendimiento CPU / GC en tiempo real:** si en Kotlin puro hay cortes o presión del recolector de basura al correr `Spleeter` + STFT en dispositivos de gama media, considerar migrar el loop de DSP y el ring buffer a C++ (NDK/JNI + Oboe).
